@@ -2,106 +2,157 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>骰子小鎮</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
-/* VOICE: 輕鬆、熱鬧嘅桌遊夜
-   IDEA: 一張擺滿卡牌嘅遊戲枱，幾個小鎮圍住個商店
-   PICTURE: 每個玩家嘅小鎮天際線，一張卡一間屋，地標未起係虛線
-   COLOUR and TYPE: 天藍天空、金色錢幣，藍綠紅紫四色卡；Noto Sans TC 粗體
-   LAYOUT: 對手小鎮 → 骰子同選擇 → 你嘅小鎮 → 商店 → 紀錄 */
-:root{color-scheme:light dark;
---bg:light-dark(#fbf7ef,#17140f);--ink:light-dark(#221d17,#f3ece0);--muted:light-dark(#6e6458,#b3a898);
---panel:light-dark(#ffffff,#241f18);--line:light-dark(#e6dccb,#3a3227);
---sky:light-dark(#cfe7f4,#1d2d3d);--ground:light-dark(#b8d59a,#2c3a24);
---coin:#f2b31b;--blue:#2f6fb5;--green:#2e8b57;--red:#c4423a;--purple:#7a4fb0;--lm:#b5701f}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* VOICE: 熱鬧、輕鬆嘅桌遊夜
+   IDEA: 一張綠色遊戲枱，公共牌庫喺中間，玩家圍住四邊，金幣喺枱面飛嚟飛去
+   PICTURE: 枱面本身：中間牌庫、四角玩家頭像同金幣、3D 骰仔喺枱中間跌落
+   COLOUR and TYPE: 深綠絨布枱面、金色錢幣，藍綠紅紫四色卡框；Noto Sans TC 粗體
+   LAYOUT: 100vw×100vh 固定 Grid：四角 HUD、四邊玩家區、中間牌庫同操作列 */
+:root{--felt:#1f5b43;--felt2:#174634;--ink:#221d17;--paper:#fffaf0;--muted:#6e6458;
+--coin:#f2b31b;--coin2:#c98d07;--blue:#2f6fb5;--green:#2e8b57;--red:#c4423a;--purple:#7a4fb0;--lm:#b5701f;
+--cw:clamp(78px,13vw,160px);--th:clamp(66px,13vh,128px);--bh:clamp(108px,22vh,190px);--ds:clamp(46px,9vmin,76px)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans TC",system-ui,"PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
-.wrap{max-width:860px;margin:0 auto;padding:14px max(3vw,12px) 40px}
-h1{font-size:32px;line-height:1.05;margin:4px 0 2px;font-weight:900}
-.sub{color:var(--muted);font-size:14px;margin:0 0 12px}
-.towns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:8px;margin-bottom:10px}
-.town{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;transition:box-shadow .3s}
-.town.on{box-shadow:0 0 0 3px var(--coin)}
-.thead{display:flex;justify-content:space-between;align-items:center;padding:7px 12px;gap:8px}
-.pname{font-weight:900;font-size:16px}
-.coins{display:inline-flex;align-items:center;gap:6px;font-weight:900;font-size:19px}
-.coin{width:20px;height:20px;border-radius:50%;background:var(--coin);border:2px solid #c98d07;display:inline-block;flex:none}
-.scene{background:linear-gradient(var(--sky) 74%,var(--ground) 74%);height:80px;padding:0 6px}
-.scene svg{width:100%;height:100%;display:block}
-.lms{display:flex;flex-wrap:wrap;gap:4px;padding:7px 12px 0}
-.lmc{font-size:13px;padding:1px 7px;border-radius:999px;border:1px dashed var(--muted);color:var(--muted);white-space:nowrap}
-.lmc.b{background:var(--lm);border:1px solid var(--lm);color:#fff}
-.owned{display:flex;flex-wrap:wrap;gap:4px;padding:7px 12px 9px}
-.tag{font-size:13px;padding:1px 7px;border-radius:6px;color:#fff;white-space:nowrap}
-.tbl{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;text-align:center}
-.dice{display:flex;gap:12px;justify-content:center;align-items:center;min-height:60px}
-.die{width:54px;height:54px;border-radius:12px;background:#fff;border:2px solid #221d17;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:7px;box-shadow:0 3px 0 #221d17}
-.die.sm{width:38px;height:38px;padding:5px;border-radius:9px}
-.die i{width:9px;height:9px;border-radius:50%;background:#221d17;place-self:center;visibility:hidden}
-.die.sm i{width:6px;height:6px}
-.die i.p{visibility:visible}
-.die.roll{animation:spin .45s ease-out}
-@keyframes spin{from{transform:rotate(-200deg) scale(.6)}to{transform:none}}
-@media(prefers-reduced-motion:reduce){.die.roll{animation:none}}
-.sum{font-size:14px;color:var(--muted)}
-.msg{font-weight:700;font-size:17px;margin:8px 0 4px;text-wrap:balance}
-.acts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px}
-button{font:inherit;font-weight:700;min-height:44px;border-radius:12px;padding:8px 16px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
-button.alt{background:transparent;color:var(--ink)}
-button:focus-visible{outline:3px solid var(--coin);outline-offset:2px}
-h2{font-size:17px;margin:16px 0 8px;font-weight:900}
-h3{font-size:14px;margin:12px 0 6px;color:var(--muted);font-weight:700}
-.shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
-.card{all:unset;box-sizing:border-box;cursor:pointer;border-radius:12px;padding:8px 9px;color:#fff;display:flex;flex-direction:column;gap:3px;min-height:100%;border:2px solid rgba(0,0,0,.15)}
-.card:focus-visible{outline:3px solid var(--coin);outline-offset:2px}
-.card[disabled]{opacity:.4;cursor:default}
-.card.can{box-shadow:0 0 0 3px var(--coin)}
-.ctop{display:flex;justify-content:space-between;align-items:center;gap:4px}
-.num{background:#fff;color:#221d17;border-radius:999px;padding:0 8px;font-weight:900;font-size:14px;white-space:nowrap}
-.left{font-size:13px;font-weight:700;white-space:nowrap}
-.art{background:rgba(255,255,255,.9);border-radius:8px;height:58px;overflow:hidden;display:flex;align-items:center;justify-content:center}
-.art svg,.art img{width:100%;height:100%;object-fit:contain;display:block}
-.cn{font-weight:900;font-size:15px}
-.cd{font-size:13px;line-height:1.35;flex:1}
-.cost{display:flex;align-items:center;gap:5px;font-weight:900}
-.cost .coin{width:15px;height:15px}
-.empty{border:2px dashed var(--line);border-radius:12px;min-height:120px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px}
-.blue{background:var(--blue)}.green{background:var(--green)}.red{background:var(--red)}.purple{background:var(--purple)}.lm{background:var(--lm)}
-.log{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;max-height:200px;overflow:auto;font-size:14px;color:var(--muted)}
-.log div:first-child{color:var(--ink);font-weight:700}
-details{margin-top:12px;font-size:15px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
-summary{font-weight:900;cursor:pointer}
-.key{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:radial-gradient(ellipse at center,var(--felt) 0%,var(--felt2) 100%);color:var(--ink);font:15px/1.4 "Noto Sans TC",system-ui,"PingFang TC","Microsoft JhengHei",sans-serif;-webkit-tap-highlight-color:transparent}
+button{font:inherit}
+#app{position:fixed;inset:0;display:grid;gap:6px;padding:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));
+  grid-template-columns:var(--cw) minmax(0,1fr) var(--cw);grid-template-rows:var(--th) minmax(0,1fr) var(--bh)}
+#c-TL{grid-area:1/1}#a-top{grid-area:1/2}#c-TR{grid-area:1/3}
+#a-left{grid-area:2/1}#center{grid-area:2/2}#a-right{grid-area:2/3}
+#c-BL{grid-area:3/1}#a-bottom{grid-area:3/2}#c-BR{grid-area:3/3}
+/* HUD */
+.corner{display:flex;align-items:center;justify-content:center;container-type:size}
+@container (max-height:124px){.hname{display:none}.ava{width:24px;height:24px;font-size:12px}.hcoins{font-size:18px}}
+.hud{width:100%;height:100%;border-radius:14px;background:rgba(0,0,0,.28);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px;border:2px solid transparent;transition:border-color .3s,background .3s}
+.hud.on{border-color:var(--coin);background:rgba(0,0,0,.45)}
+.ava{width:clamp(26px,5vh,42px);height:clamp(26px,5vh,42px);border-radius:50%;background:var(--pc);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:clamp(13px,2.4vh,19px);border:2px solid #fff;flex:none}
+.hname{font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.hcoins{display:flex;align-items:center;gap:5px;font-weight:900;font-size:clamp(16px,3vh,24px);line-height:1}
+.hcoins b{display:inline-block;min-width:1.2em;text-align:center}
+.coin{width:1em;height:1em;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe08a,var(--coin) 55%,var(--coin2));border:2px solid var(--coin2);display:inline-block;flex:none}
+.hsub{font-size:12px;opacity:.85;white-space:nowrap}
+.menu{display:flex;flex-direction:column;gap:6px;width:100%}
+.menu button,.mbtn{min-height:36px;border-radius:10px;border:0;background:rgba(0,0,0,.3);color:#fff;font-weight:700;cursor:pointer;padding:4px 8px}
+/* 玩家區 */
+.parea{border-radius:14px;background:rgba(255,255,255,.08);padding:5px;display:flex;flex-direction:column;gap:5px;overflow:auto;scrollbar-width:none;transition:background .3s}
+.parea::-webkit-scrollbar{display:none}
+.parea.on{background:rgba(242,179,27,.18)}
+.parea.empty{background:none}
+.lmrow,.tiles{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
+.side .tiles,.side .lmrow{justify-content:center}
+.lmt{all:unset;box-sizing:border-box;width:30px;height:30px;border-radius:7px;border:2px dashed rgba(255,255,255,.45);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;opacity:.75}
+.lmt svg{width:100%;height:100%}
+.lmt.b{border:2px solid var(--lm);background:var(--paper);opacity:1}
+.me .lmt{width:clamp(40px,8vh,58px);height:auto;aspect-ratio:auto;padding:2px;background:rgba(255,255,255,.12)}
+.me .lmt.b{background:var(--paper)}
+.me .lmt span{font-size:11px;color:#fff;font-weight:700;white-space:nowrap}
+.me .lmt.b span{color:var(--ink)}
+.me .lmt svg{height:clamp(18px,3.6vh,28px)}
+.lmt.can,.tile.can{box-shadow:0 0 0 3px var(--coin);opacity:1;animation:glow 1.2s ease-in-out infinite alternate}
+@keyframes glow{to{box-shadow:0 0 0 3px var(--coin),0 0 12px var(--coin)}}
+.tile{all:unset;box-sizing:border-box;position:relative;width:32px;height:40px;border-radius:7px;background:var(--paper);border:2px solid var(--c);display:flex;flex-direction:column;align-items:center;cursor:pointer;overflow:hidden}
+.me .tile{width:clamp(34px,6.5vh,46px);height:clamp(42px,8vh,56px)}
+.tn{background:var(--c);color:#fff;font-weight:900;font-size:11px;line-height:1.3;width:100%;text-align:center}
+.tile svg{flex:1;width:100%;min-height:0}
+.tc{position:absolute;right:1px;bottom:0;background:var(--ink);color:#fff;font-size:10px;font-weight:900;border-radius:5px;padding:0 3px;line-height:1.35}
+.tile.hit,.lmt.hit{animation:hit .6s ease-out 2}
+@keyframes hit{50%{transform:scale(1.25);box-shadow:0 0 0 3px #fff,0 0 16px var(--coin)}}
+/* 中間 */
+#center{position:relative;display:flex;flex-direction:column;gap:6px;min-height:0}
+#market{flex:1;min-height:0;display:grid;justify-content:center;align-content:center;gap:5px;padding:6px;border-radius:16px;background:rgba(0,0,0,.14);overflow:hidden}
+.slot{width:100%;height:100%}
+.ccard{all:unset;box-sizing:border-box;width:100%;height:100%;border-radius:10px;border:3px solid var(--c);background:var(--paper);display:flex;flex-direction:column;align-items:center;overflow:hidden;position:relative;cursor:pointer;container-type:size;transition:transform .15s}
+.ccard:hover{transform:translateY(-3px)}
+.ccard:focus-visible,.tile:focus-visible,.lmt:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.cnum{--f:clamp(10px,min(13cqh,19cqw),20px);background:var(--c);color:#fff;font-weight:900;width:100%;text-align:center;font-size:var(--f);line-height:1.35;white-space:nowrap}
+.cart{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;padding:2px}
+.cart svg,.cart img{width:100%;height:100%;object-fit:contain}
+.cname{font-weight:900;font-size:clamp(9px,min(11cqh,17cqw),16px);line-height:1.2;padding:0 2px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.ccost{position:absolute;top:calc(clamp(10px,min(13cqh,19cqw),20px)*1.35 + 2px);left:2px;display:flex;align-items:center;gap:2px;font-weight:900;font-size:clamp(9px,min(10cqh,15cqw),15px)}
+.ccnt{position:absolute;top:calc(clamp(10px,min(13cqh,19cqw),20px)*1.35 + 2px);right:2px;background:var(--ink);color:#fff;border-radius:6px;padding:0 3px;font-weight:900;font-size:clamp(9px,min(9cqh,14cqw),14px)}
+@container (max-width:50px){.ccost,.ccnt{display:none}}
+.ccard.can{box-shadow:0 0 0 3px var(--coin),0 0 14px var(--coin)}
+.ccard.no{filter:saturate(.5);opacity:.75}
+.eslot{width:100%;height:100%;border-radius:10px;border:2px dashed rgba(255,255,255,.3)}
+.bank{width:100%;height:100%;border-radius:10px;background:rgba(0,0,0,.25);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;container-type:size}
+.bank svg{width:70%;height:45cqh}
+.bank b{font-size:clamp(11px,12cqh,16px)}.bank small{font-size:clamp(9px,9cqh,12px);opacity:.8}
+#bar{flex:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;background:rgba(0,0,0,.28);color:#fff;border-radius:14px;padding:6px 8px;min-height:52px}
+.mdice{display:flex;gap:4px}
+.md{width:26px;height:26px;border-radius:6px;background:#fff;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:3px}
+.md i,.face i{border-radius:50%;background:var(--ink);place-self:center;visibility:hidden;width:70%;height:70%}
+.md i.p,.face i.p{visibility:visible}
+.msg{font-weight:700;text-align:center;text-wrap:balance;flex:1 1 140px}
+.acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.btn{min-height:44px;border-radius:12px;padding:6px 16px;border:2px solid var(--coin);background:var(--coin);color:var(--ink);font-weight:900;cursor:pointer}
+.btn.alt{background:transparent;color:#fff;border-color:rgba(255,255,255,.7)}
+.btn:focus-visible,.mbtn:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.btn:disabled{opacity:.4;cursor:default}
+.tools{display:flex;gap:6px}
+/* 3D 骰 */
+#dicelayer{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:clamp(18px,5vw,48px);pointer-events:none;opacity:0;transition:opacity .25s;z-index:5}
+#dicelayer.show{opacity:1}
+.dcap{position:absolute;top:8%;left:0;right:0;text-align:center;color:#fff;font-weight:900;font-size:18px;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+.dw{position:relative;width:var(--ds);height:calc(var(--ds)*2.8);display:flex;align-items:flex-end;justify-content:center;perspective:700px}
+.dsh{position:absolute;bottom:calc(var(--ds)*-.12);width:calc(var(--ds)*1.05);height:calc(var(--ds)*.3);border-radius:50%;background:rgba(0,0,0,.45);filter:blur(4px)}
+.dt{width:var(--ds);height:var(--ds);transform-style:preserve-3d}
+.cube{width:100%;height:100%;position:relative;transform-style:preserve-3d}
+.face{position:absolute;inset:0;background:#fffdf7;border-radius:18%;box-shadow:inset 0 0 0 2px #e3dccd,inset 0 -6px 10px rgba(0,0,0,.08);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:15%;backface-visibility:hidden}
+.f1{transform:translateZ(calc(var(--ds)/2))}.f6{transform:rotateY(180deg) translateZ(calc(var(--ds)/2))}
+.f3{transform:rotateY(90deg) translateZ(calc(var(--ds)/2))}.f4{transform:rotateY(-90deg) translateZ(calc(var(--ds)/2))}
+.f2{transform:rotateX(90deg) translateZ(calc(var(--ds)/2))}.f5{transform:rotateX(-90deg) translateZ(calc(var(--ds)/2))}
+.f1 i.p{background:var(--red)}
+/* 疊層 */
+#fx{position:fixed;inset:0;pointer-events:none;z-index:70}
+.fcoin{position:fixed;left:0;top:0;width:18px;height:18px;margin:-9px 0 0 -9px;font-size:18px}
+.ftxt{position:fixed;left:0;top:0;font-weight:900;font-size:22px;text-shadow:0 2px 0 rgba(0,0,0,.5);white-space:nowrap}
+.ftxt.neg{color:#ff6b5e}.ftxt.pos{color:#ffd34d}
+#pop,#hover{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;pointer-events:none;z-index:50;opacity:0}
+#pop.show{opacity:1}
+#pop.show .big{animation:popin .32s cubic-bezier(.2,1.4,.4,1)}
+#hover.show{opacity:1;z-index:45}
+@keyframes popin{from{transform:scale(.4);opacity:0}}
+.plabel{background:rgba(0,0,0,.75);color:#fff;font-weight:900;padding:6px 14px;border-radius:999px;font-size:16px;max-width:90vw;text-align:center}
+.big{width:min(240px,62vw);border-radius:16px;border:5px solid var(--c);background:var(--paper);overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.45);display:flex;flex-direction:column}
+.bh{display:flex;justify-content:space-between;align-items:center;background:var(--c);color:#fff;padding:4px 10px;font-weight:900;font-size:20px}
+.bcost{display:flex;align-items:center;gap:5px;background:#fff;color:var(--ink);border-radius:999px;padding:0 8px;font-size:16px}
+.bart{height:min(130px,22vh);padding:6px;display:flex;justify-content:center}
+.bart svg,.bart img{height:100%;width:100%;object-fit:contain}
+.bname{font-weight:900;font-size:22px;text-align:center;line-height:1.2}
+.btype{font-size:13px;color:var(--muted);text-align:center}
+.bdesc{font-size:15px;padding:6px 12px 12px;text-align:center;line-height:1.45}
+#modal{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:16px}
+#modal.show{display:flex}
+.mbox{background:var(--paper);border-radius:18px;padding:16px;max-width:min(440px,94vw);max-height:90vh;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.mbox h2{margin:0;font-size:22px}
+.mbox .btn.alt{color:var(--ink);border-color:var(--ink)}
+.mopts{display:flex;flex-direction:column;gap:6px;width:100%}
+.mlog{text-align:left;font-size:14px;width:100%;color:var(--muted)}
+.mlog div:first-child{color:var(--ink);font-weight:700}
+.mtext{text-align:left;font-size:15px}
+.key{display:flex;gap:5px;flex-wrap:wrap;justify-content:center}
+.tag{font-size:13px;padding:1px 8px;border-radius:6px;color:#fff}
+.why{color:var(--muted);font-size:14px}
+@media(prefers-reduced-motion:reduce){.tile.hit,.lmt.hit,.lmt.can,.tile.can,#pop.show .big{animation:none}}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>骰子小鎮</h1>
-  <p class="sub">擲骰收錢、買卡起屋，邊個先起齊 6 座地標就贏。</p>
-  <div class="towns" id="opps"></div>
-  <div class="tbl">
-    <div class="dice" id="dice"></div>
-    <div class="sum" id="sum"></div>
-    <div class="msg" id="msg"></div>
-    <div class="acts" id="acts"></div>
-  </div>
-  <div class="towns" id="me"></div>
-  <h2>商店</h2>
-  <div id="shop"></div>
-  <h2>紀錄</h2>
-  <div class="log" id="log"></div>
-  <details>
-    <summary>玩法</summary>
-    <p>每回合：擲骰 → 中咗嘅卡結算 → 買一張卡或者起一座地標（可以唔買）。起齊 6 座地標就贏。</p>
-    <div class="key"><span class="tag blue">藍卡：任何人擲中都收錢</span><span class="tag green">綠卡：自己擲中先收錢</span><span class="tag red">紅卡：對手擲中，對手畀錢你</span><span class="tag purple">紫卡：自己擲中，問對手攞錢或者換卡；同名紫卡只可以有 1 張</span><span class="tag lm">地標</span></div>
-    <p>結算次序：紅卡 → 藍卡同綠卡 → 紫卡。買嘢之前得 0 元，銀行補你 1 元。商店分 1–6 點、7 點以上同紫卡三堆，賣完會自動補卡。</p>
-    <p>農業卡：菜園、花圃、果園。商店：麵包舖、士多、花店。餐廳：全部紅卡。</p>
-  </details>
+<div id="app">
+  <div class="corner" id="c-TL"></div>
+  <div class="parea" id="a-top"></div>
+  <div class="corner" id="c-TR"></div>
+  <div class="parea side" id="a-left"></div>
+  <main id="center"><div id="market"></div><div id="bar"></div><div id="dicelayer"></div></main>
+  <div class="parea side" id="a-right"></div>
+  <div class="corner" id="c-BL"></div>
+  <div class="parea me" id="a-bottom"></div>
+  <div class="corner" id="c-BR"></div>
 </div>
+<div id="hover"></div><div id="pop"></div><div id="fx"></div><div id="modal"></div>
 <script>
 {
 /* 自訂卡圖：將你自己嘅圖放入 IMG，例如 veg:'img/veg.png'。冇填嘅卡會用內置插圖。 */
@@ -141,18 +192,25 @@ const LMS=[
 {id:'mall',n:'商場',cost:10,d:'你嘅商店同餐廳，每次多收 1 元'},
 {id:'park',n:'主題公園',cost:16,d:'兩粒骰擲到一樣，再玩多一回合'},
 {id:'tower',n:'電視塔',cost:22,d:'每回合可以重擲一次'},
-{id:'airport',n:'機場',cost:30,d:'回合入面冇買嘢，收 10 元'}];
+{id:'airport',n:'機場',cost:30,d:'回合入面冇買嘢，收 10 元'}].map(l=>({...l,lmId:l.id}));
+const TYPE={AG:'農業',HU:'畜牧',IN:'林業',FI:'漁業',ST:'商店',FA:'工廠',CO:'公司',RE:'餐廳',OF:'大型建築'};
 const CARD=Object.fromEntries(CARDS.map(c=>[c.id,c]));
+const LM=Object.fromEntries(LMS.map(l=>[l.id,l]));
 const BY=col=>CARDS.filter(c=>c.c===col);
 const REDS=BY('red'),BLUES=BY('blue'),GREENS=BY('green'),PURPLES=BY('purple');
 const COL={blue:'#2f6fb5',green:'#2e8b57',red:'#c4423a',purple:'#7a4fb0',lm:'#b5701f'};
 const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
-const NAMES=['你','電腦 A','電腦 B','電腦 C'];
+const FACE_ROT={1:[0,0],6:[0,180],3:[0,-90],4:[0,90],2:[-90,0],5:[90,0]};
+const NAMES=['你','電腦 A','電腦 B','電腦 C'],AVA=['你','A','B','C'],PCOL=['#e0662e','#3a8fb7','#c2a01e','#b0457a'];
+const SEATS={2:['bottom','top'],3:['bottom','left','top'],4:['bottom','left','top','right']};
+const HUDPOS={bottom:'BL',left:'TL',top:'TR',right:'BR'};
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $=id=>document.getElementById(id);
 const r6=()=>1+Math.floor(Math.random()*6);
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const ABORT={};
-let S={started:false,P:[],log:[],dice:[],gen:0},animate=false;
+let SPEED=1;
+const T=ms=>ms/SPEED*(RM?.35:1);
+let S={started:false,P:[],log:[],dice:[],gen:0};
 
 const q=(p,id)=>p.cards[id]||0;
 const lmN=p=>LMS.filter(l=>p.lm[l.id]).length;
@@ -160,19 +218,20 @@ const typeN=(p,t)=>CARDS.filter(c=>c.t===t).reduce((s,c)=>s+q(p,c.id),0);
 const range=a=>a[0]===a[1]?''+a[0]:a[0]+'–'+a[1];
 const dsum=()=>S.dice.reduce((a,b)=>a+b,0);
 const others=a=>S.P.map((_,i)=>i).filter(i=>i!==a);
-function log(t){S.log.unshift(t);if(S.log.length>80)S.log.length=80}
+function log(t){S.log.unshift(t);if(S.log.length>120)S.log.length=120}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+async function wait(ms,g){await new Promise(r=>setTimeout(r,ms));if(g!==S.gen)throw ABORT}
 
+/* ---------- 規則 ---------- */
 function newGame(n){
-  const g=++S.gen;
-  S={started:true,gen:g,P:NAMES.slice(0,n).map(nm=>({n:nm,coins:3,tech:0,cards:{veg:1,bakery:1},lm:Object.fromEntries(LMS.map(l=>[l.id,false]))})),
-     log:[],dice:[],turn:0,over:false,ask:null,buying:null,msg:''};
+  const g=++S.gen;$('fx').innerHTML='';hidePop();closeModal();
+  S={started:true,gen:g,P:NAMES.slice(0,n).map((nm,i)=>({n:nm,i,coins:3,tech:0,cards:{veg:1,bakery:1},lm:Object.fromEntries(LMS.map(l=>[l.id,false]))})),
+     log:[],dice:[],plus:0,turn:0,over:false,ask:null,buying:null,msg:'',seats:SEATS[n]};
   const deck=f=>shuffle(CARDS.filter(f).flatMap(c=>Array(c.c==='purple'?n:6).fill(c.id)));
-  S.stores=[{nm:'1–6 點',slots:5,deck:deck(c=>c.c!=='purple'&&c.a[1]<=6)},
-            {nm:'7 點以上',slots:5,deck:deck(c=>c.c!=='purple'&&c.a[0]>=7)},
-            {nm:'紫卡（大型建築）',slots:2,deck:deck(c=>c.c==='purple')}];
+  S.stores=[{slots:5,deck:deck(c=>c.c!=='purple'&&c.a[1]<=6)},{slots:5,deck:deck(c=>c.c!=='purple'&&c.a[0]>=7)},{slots:2,deck:deck(c=>c.c==='purple')}];
   S.stores.forEach(st=>{st.s=Array(st.slots).fill(null);refill(st)});
   log(`新一局開始，${n} 個玩家，你先行。`);
+  render();
   loop(g).catch(e=>{if(e!==ABORT)throw e});
 }
 function refill(st){
@@ -181,10 +240,6 @@ function refill(st){
     if(ex)ex.k++;else st.s[st.s.findIndex(x=>!x)]={id,k:1};
   }
 }
-async function wait(ms,g){await sleep(ms);if(g!==S.gen)throw ABORT}
-function ask(msg,opts){S.msg=msg;return new Promise(res=>{S.ask={opts,res};render()})}
-
-/* 結算：紅 → 藍 → 綠 → 紫（換卡、拆樓、搬屋另外處理） */
 function per(c,o,act,tuna){
   const mall=o.lm.mall&&(c.t==='ST'||c.t==='RE')?1:0;
   switch(c.id){
@@ -203,25 +258,26 @@ function per(c,o,act,tuna){
     default:return c.v+mall;
   }
 }
+/* 計算一次擲骰嘅所有轉帳（紅 → 藍 → 綠 → 紫），回傳事件隊列 */
 function calc(roll,a,coins,tuna){
-  coins=coins.slice();const P=S.P,n=P.length,L=[],act=P[a];
+  coins=coins.slice();const P=S.P,n=P.length,ev=[],act=P[a];
   const on=c=>roll>=c.a[0]&&roll<=c.a[1];
+  const push=(c,owner,from,to,amt,txt)=>ev.push({c,owner,from,to,amt,txt,key:c.id+'@'+owner});
   for(let k=1;k<n;k++){const oi=(a-k+n)%n,o=P[oi];
     REDS.filter(on).forEach(c=>{const cnt=q(o,c.id);if(!cnt)return;const v=per(c,o,act);if(v<=0)return;
-      const amt=Math.min(v*cnt,coins[a]);
-      if(amt>0){coins[a]-=amt;coins[oi]+=amt;L.push(`${o.n}嘅${c.n}向${act.n}收 ${amt} 元`)}
-      else L.push(`${o.n}嘅${c.n}中咗，但${act.n}冇錢畀`)})}
-  P.forEach((o,i)=>BLUES.filter(on).forEach(c=>{const cnt=q(o,c.id),g=cnt*per(c,o,act,tuna);
-    if(g>0){coins[i]+=g;L.push(`${o.n}嘅${c.n}收 ${g} 元`)}}));
+      const amt=Math.min(v*cnt,coins[a]);coins[a]-=amt;coins[oi]+=amt;
+      push(c,oi,a,oi,amt,amt?`${o.n}嘅${c.n}向${act.n}收 ${amt} 元`:`${o.n}嘅${c.n}中咗，但${act.n}冇錢畀`)})}
+  P.forEach((o,i)=>BLUES.filter(on).forEach(c=>{const g=q(o,c.id)*per(c,o,act,tuna);
+    if(g>0){coins[i]+=g;push(c,i,'bank',i,g,`${o.n}嘅${c.n}收 ${g} 元`)}}));
   GREENS.filter(on).forEach(c=>{const g=q(act,c.id)*per(c,act,act,tuna);
-    if(g>0){coins[a]+=g;L.push(`${act.n}嘅${c.n}收 ${g} 元`)}});
+    if(g>0){coins[a]+=g;push(c,a,'bank',a,g,`${act.n}嘅${c.n}收 ${g} 元`)}});
   PURPLES.filter(on).forEach(c=>{if(!q(act,c.id)||c.id==='biz')return;let tot=0;
     P.forEach((o,i)=>{if(i===a)return;let v=0;
       if(c.id==='stadium')v=2;else if(c.id==='press')v=typeN(o,'ST')+typeN(o,'RE');
       else if(c.id==='tax')v=coins[i]>=10?Math.floor(coins[i]/2):0;else if(c.id==='tech')v=act.tech;
-      v=Math.min(v,coins[i]);if(v>0){coins[i]-=v;coins[a]+=v;tot+=v}});
-    L.push(`${act.n}嘅${c.n}${tot?`收到 ${tot} 元`:'收唔到錢'}`)});
-  return{coins,L};
+      v=Math.min(v,coins[i]);if(v>0){coins[i]-=v;coins[a]+=v;tot+=v;push(c,a,i,a,v,`${act.n}嘅${c.n}向${o.n}收 ${v} 元`)}});
+    if(!tot)push(c,a,null,null,0,`${act.n}嘅${c.n}收唔到錢`)});
+  return{coins,ev};
 }
 function evDelta(i,a,nd){
   const base=S.P.map(p=>p.coins);let t=0;const f=s=>{t+=calc(s,a,base,7).coins[i]-base[i]};
@@ -229,8 +285,6 @@ function evDelta(i,a,nd){
   for(let x=1;x<=6;x++)for(let y=1;y<=6;y++)f(x+y);return t/36;
 }
 const gain=(a,s)=>calc(s,a,S.P.map(p=>p.coins),7).coins[a]-S.P[a].coins;
-
-/* AI */
 function aiValue(i){
   return S.P.reduce((v,p,a)=>v+(a===i?Math.max(evDelta(i,i,1),p.lm.station?evDelta(i,i,2):-1e9):evDelta(i,a,p.lm.station?2:1)),0);
 }
@@ -252,39 +306,129 @@ function aiBuy(i){
   }));
   return best;
 }
+function canBuyCard(p,c){return c.cost<=p.coins&&!(c.c==='purple'&&q(p,c.id))}
 
-async function doRoll(nd,g){
-  S.dice=Array.from({length:nd},r6);S.plus=0;animate=true;
-  log(`${S.P[S.turn].n}擲出 ${S.dice.join(' + ')}${nd>1?' = '+dsum():''}`);
-  render();await wait(450,g);
+/* ---------- 動畫 ---------- */
+function anchor(who){
+  const el=who==='bank'?$('bank'):document.querySelector(`[data-coins="${who}"]`);
+  if(!el)return{x:innerWidth/2,y:innerHeight/2};
+  const r=el.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2};
 }
-async function demolish(a){
+function floatText(pt,txt,cls){
+  const el=document.createElement('div');el.className='ftxt '+cls;el.textContent=txt;$('fx').appendChild(el);
+  el.animate([{transform:`translate(${pt.x}px,${pt.y}px) translate(-50%,-50%) scale(.6)`,opacity:0},
+    {transform:`translate(${pt.x}px,${pt.y-10}px) translate(-50%,-50%) scale(1.15)`,opacity:1,offset:.18},
+    {transform:`translate(${pt.x}px,${pt.y-56}px) translate(-50%,-50%) scale(1)`,opacity:0}],{duration:T(1100),easing:'ease-out'}).finished.then(()=>el.remove(),()=>el.remove());
+}
+function setCoins(i){
+  const el=document.querySelector(`[data-coins="${i}"]`);if(!el)return;
+  el.textContent=S.P[i].coins;el.animate([{transform:'scale(1.5)',color:'#ffd34d'},{transform:'scale(1)'}],{duration:T(300)});
+}
+async function fly(from,to,amt,g){
+  if(amt<=0)return;
+  const P=S.P,a=anchor(from),b=anchor(to);
+  if(from!=='bank'){P[from].coins-=amt;setCoins(from)}
+  floatText(a,'-'+amt,'neg');
+  const n=Math.min(8,Math.max(5,amt)),dist=Math.hypot(b.x-a.x,b.y-a.y),arc=Math.max(70,dist*.35);
+  const cx=(a.x+b.x)/2,cy=Math.min(a.y,b.y)-arc,jobs=[];
+  for(let k=0;k<n;k++){
+    const el=document.createElement('div');el.className='fcoin coin';$('fx').appendChild(el);
+    const jx=(Math.random()-.5)*24,jy=(Math.random()-.5)*16,kf=[];
+    for(let s=0;s<=6;s++){const t=s/6,x=(1-t)**2*a.x+2*(1-t)*t*(cx+jx)+t*t*b.x,y=(1-t)**2*a.y+2*(1-t)*t*(cy+jy)+t*t*b.y;
+      kf.push({transform:`translate(${x}px,${y}px) scale(${.7+.5*Math.sin(Math.PI*t)})`,opacity:t===1?.2:1})}
+    jobs.push(el.animate(kf,{duration:T(620),delay:T(k*50),easing:'ease-in-out',fill:'both'}).finished.catch(()=>{}).then(()=>el.remove()));
+  }
+  await Promise.all(jobs);
+  if(g!==S.gen)throw ABORT;
+  if(to!=='bank'){P[to].coins+=amt;setCoins(to)}
+  floatText(b,'+'+amt,'pos');
+}
+function hit(owner,id){
+  const el=document.querySelector(`[data-tile="${owner}-${id}"]`);
+  if(el){el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit')}
+}
+function showPop(c,label){$('pop').innerHTML=bigHTML(c)+(label?`<div class="plabel">${label}</div>`:'');$('pop').classList.add('show')}
+function hidePop(){$('pop').classList.remove('show')}
+async function playEvents(ev,g){
+  for(let k=0;k<ev.length;){
+    const grp=[ev[k]];while(k+grp.length<ev.length&&ev[k+grp.length].key===ev[k].key)grp.push(ev[k+grp.length]);
+    k+=grp.length;const e=grp[0];
+    hit(e.owner,e.c.id);
+    const tot=grp.reduce((s,x)=>s+x.amt,0);
+    showPop(e.c,grp.length>1&&tot?`${S.P[e.owner].n}嘅${e.c.n}：共收 ${tot} 元`:e.txt);
+    grp.forEach(x=>log(x.txt));
+    await wait(T(420),g);
+    await Promise.all(grp.filter(x=>x.amt>0).map(x=>fly(x.from,x.to,x.amt,g)));
+    await wait(T(tot?260:700),g);hidePop();await wait(T(140),g);
+  }
+}
+function dieFaces(){return [1,2,3,4,5,6].map(v=>`<div class="face f${v}">${[...Array(9)].map((_,k)=>`<i class="${PIPS[v].includes(k)?'p':''}"></i>`).join('')}</div>`).join('')}
+async function roll3D(nd,g,cap){
+  const vals=Array.from({length:nd},r6),L=$('dicelayer');
+  L.innerHTML=(cap?`<div class="dcap">${cap}</div>`:'')+vals.map(()=>`<div class="dw"><div class="dsh"></div><div class="dt"><div class="cube">${dieFaces()}</div></div></div>`).join('');
+  L.classList.add('show');
+  const ds=L.querySelector('.dt').offsetWidth,H=ds*1.6,dur=T(1150);
+  const jobs=[...L.querySelectorAll('.dw')].map((w,i)=>{
+    const [fx,fy]=FACE_ROT[vals[i]],sx=720+360*Math.floor(Math.random()*2),sy=720+360*Math.floor(Math.random()*2);
+    const r0x=Math.random()*90-45,r0y=Math.random()*90-45;
+    const cube=w.querySelector('.cube'),toss=w.querySelector('.dt'),sh=w.querySelector('.dsh');
+    const o={duration:dur,easing:'linear',fill:'forwards'};
+    return Promise.all([
+      cube.animate([{transform:`rotateX(${r0x}deg) rotateY(${r0y}deg)`},{transform:`rotateX(${fx+sx}deg) rotateY(${fy+sy}deg)`}],{duration:dur*.82,easing:'cubic-bezier(.2,.7,.3,1)',fill:'forwards'}).finished,
+      toss.animate([{transform:'translateY(0) scale(.9)'},{transform:`translateY(${-H}px) scale(1.35)`,offset:.32,easing:'ease-in'},
+        {transform:'translateY(0) scale(1)',offset:.62,easing:'ease-out'},{transform:`translateY(${-H*.18}px) scale(1.06)`,offset:.78,easing:'ease-in'},
+        {transform:'translateY(0) scale(1)',offset:.9},{transform:'translateY(0) scale(1)'}],o).finished,
+      sh.animate([{transform:'scale(1)',opacity:.9},{transform:'scale(.45)',opacity:.3,offset:.32},{transform:'scale(1)',opacity:.9,offset:.62},
+        {transform:'scale(.85)',opacity:.75,offset:.78},{transform:'scale(1)',opacity:.9}],o).finished]);
+  });
+  await Promise.all(jobs).catch(()=>{});
+  if(g!==S.gen)throw ABORT;
+  await wait(T(400)+(RM?150:0),g);
+  return vals;
+}
+function hideDice(){$('dicelayer').classList.remove('show')}
+
+/* ---------- 回合 ---------- */
+function ask(msg,opts){S.msg=msg;return new Promise(res=>{S.ask={msg,opts,res};render()})}
+async function doRoll(nd,g){
+  render();
+  S.dice=await roll3D(nd,g);S.plus=0;
+  log(`${S.P[S.turn].n}擲出 ${S.dice.join(' + ')}${nd>1?' = '+dsum():''}`);
+  S.msg=`擲到 ${dsum()}`;hideDice();render();
+}
+async function demolish(a,g){
   const p=S.P[a];let k=q(p,'demo');
   while(k-->0){
     const built=LMS.filter(l=>p.lm[l.id]);
     if(!built.length){log(`${p.n}嘅拆樓公司：冇地標可以拆`);return}
+    hit(a,'demo');
     const id=a===0?await ask('拆樓公司：揀一座地標拆走（之後要重新起）',built.map(l=>({l:`${l.n}（${l.cost} 元）`,v:l.id})))
                   :built.sort((x,y)=>x.cost-y.cost)[0].id;
-    S.ask=null;p.lm[id]=false;p.coins+=8;log(`${p.n}嘅拆樓公司拆咗${LMS.find(l=>l.id===id).n}，收 8 元`);render();
+    S.ask=null;p.lm[id]=false;render();
+    showPop(CARD.demo,`${p.n}拆咗${LM[id].n}，收 8 元`);log(`${p.n}嘅拆樓公司拆咗${LM[id].n}，收 8 元`);
+    await wait(T(400),g);await fly('bank',a,8,g);await wait(T(300),g);hidePop();
   }
 }
-async function moveOut(a){
+async function moveOut(a,g){
   const p=S.P[a];let k=q(p,'mover');
   while(k-->0){
     const own=CARDS.filter(c=>c.c!=='purple'&&q(p,c.id));if(!own.length)return;
+    hit(a,'mover');
     const opp=others(a);let cid,ti;
     if(a===0){
       cid=await ask('搬屋公司：揀一間建築送走',own.map(c=>({l:`${c.n} ×${q(p,c.id)}`,v:c.id})));
       ti=opp.length===1?opp[0]:await ask('送畀邊個？',opp.map(i=>({l:S.P[i].n,v:i})));
     }else{cid=own.sort((x,y)=>x.cost-y.cost)[0].id;ti=opp.sort((x,y)=>lmN(S.P[x])-lmN(S.P[y]))[0]}
-    S.ask=null;const o=S.P[ti];p.cards[cid]--;o.cards[cid]=q(o,cid)+1;p.coins+=4;
-    log(`${p.n}嘅搬屋公司將${CARD[cid].n}送咗畀${o.n}，收 4 元`);render();
+    S.ask=null;const o=S.P[ti];p.cards[cid]--;o.cards[cid]=q(o,cid)+1;render();
+    const t=`${p.n}將${CARD[cid].n}送咗畀${o.n}，收 4 元`;showPop(CARD.mover,t);log(t);
+    await wait(T(400),g);await fly('bank',a,4,g);await wait(T(300),g);hidePop();
   }
 }
-async function swap(a){
+async function swap(a,g){
   const p=S.P[a],ok=pl=>CARDS.filter(c=>c.c!=='purple'&&q(pl,c.id));
   const opp=others(a).filter(i=>ok(S.P[i]).length),own=ok(p);
   if(!opp.length||!own.length){log(`${p.n}嘅商業中心：冇卡可以換`);return}
+  hit(a,'biz');
   let ti,tid,mid;
   if(a===0){
     const opts=[];opp.forEach(i=>ok(S.P[i]).forEach(c=>opts.push({l:`${S.P[i].n}：${c.n}`,v:i+'|'+c.id})));
@@ -296,27 +440,27 @@ async function swap(a){
   }
   S.ask=null;const o=S.P[ti];
   o.cards[tid]--;p.cards[tid]=q(p,tid)+1;p.cards[mid]--;o.cards[mid]=q(o,mid)+1;
-  log(`${p.n}嘅商業中心：用${CARD[mid].n}換咗${o.n}嘅${CARD[tid].n}`);render();
+  const t=`${p.n}用${CARD[mid].n}換咗${o.n}嘅${CARD[tid].n}`;log(t);showPop(CARD.biz,t);render();
+  await wait(T(1300),g);hidePop();
 }
 function buyPhase(){
   const p=S.P[0];
-  S.msg=p.lm.airport?'買一張卡或者起地標；唔買可以收機場 10 元':'買一張卡或者起一座地標，或者跳過';
+  S.msg=p.lm.airport?'撳發光嘅卡買嘢；唔買可以收機場 10 元':'撳發光嘅卡或者地標買嘢，或者跳過';
   return new Promise(res=>{S.buying=res;render()});
 }
-
 async function turn(a,g){
   const P=S.P,p=P[a],me=a===0;
   S.turn=a;S.dice=[];S.plus=0;S.ask=null;
-  log(`—— ${p.n}嘅回合 ——`);S.msg=me?'輪到你':`${p.n}諗緊…`;render();
-  if(!me)await wait(700,g);
+  log(`—— ${p.n}嘅回合 ——`);S.msg=me?'輪到你':`${p.n}嘅回合`;render();
+  if(!me)await wait(T(700),g);
   let nd=1;
   if(p.lm.station)nd=me?await ask('輪到你：擲幾多粒骰？',[{l:'擲 1 粒',v:1},{l:'擲 2 粒',v:2}]):(evDelta(a,a,2)>evDelta(a,a,1)?2:1);
-  else if(me)await ask('輪到你：擲骰！',[{l:'擲骰',v:1}]);
-  S.ask=null;await doRoll(nd,g);
+  else if(me)await ask('輪到你：擲骰！',[{l:'🎲 擲骰',v:1}]);
+  S.ask=null;S.msg=`${p.n}擲骰中…`;await doRoll(nd,g);
   if(p.lm.tower){
     const re=me?await ask(`擲到 ${dsum()}，要唔要用電視塔重擲？`,[{l:'保留',v:0},{l:'重擲',v:1,alt:1}])
                :(gain(a,dsum())<.6*evDelta(a,a,nd)?1:0);
-    S.ask=null;if(re){log(`${p.n}用電視塔重擲`);await doRoll(nd,g)}
+    S.ask=null;if(re){log(`${p.n}用電視塔重擲`);S.msg=`${p.n}用電視塔重擲`;await doRoll(nd,g)}
   }
   let s=dsum();
   if(p.lm.harbor&&s>=10){
@@ -324,31 +468,40 @@ async function turn(a,g){
                 :(gain(a,s+2)>gain(a,s)?1:0);
     S.ask=null;if(add){s+=2;S.plus=2;log(`${p.n}用碼頭 +2，點數變 ${s}`)}
   }
+  S.msg=`點數 ${s}`;render();
   let tuna=0;
-  if(s>=12&&P.some(o=>q(o,'trawler')&&o.lm.harbor)){const t=[r6(),r6()];tuna=t[0]+t[1];log(`遠洋漁船出海擲骰：${t.join(' + ')} = ${tuna}`)}
+  if(s>=12&&P.some(o=>q(o,'trawler')&&o.lm.harbor)){
+    const t=await roll3D(2,g,'遠洋漁船出海');tuna=t[0]+t[1];hideDice();log(`遠洋漁船擲骰：${t.join(' + ')} = ${tuna}`);
+  }
   const r=calc(s,a,P.map(x=>x.coins),tuna);
-  r.coins.forEach((c,i)=>P[i].coins=c);r.L.forEach(log);if(!r.L.length)log(`點數 ${s}：冇卡中到`);
-  S.msg=`點數 ${s}`;render();await wait(me?300:800,g);
-  if(s===4&&q(p,'demo'))await demolish(a);
-  if(s>=9&&s<=10&&q(p,'mover'))await moveOut(a);
-  if(s===6&&q(p,'biz'))await swap(a);
-  if(p.coins===0){p.coins=1;log(`${p.n}得 0 元，銀行補 1 元`)}
+  if(!r.ev.length){log(`點數 ${s}：冇卡中到`);S.msg=`點數 ${s}：冇卡中到`;render();await wait(T(700),g)}
+  await playEvents(r.ev,g);
+  if(s===4&&q(p,'demo'))await demolish(a,g);
+  if(s>=9&&s<=10&&q(p,'mover'))await moveOut(a,g);
+  if(s===6&&q(p,'biz'))await swap(a,g);
+  if(p.coins===0){log(`${p.n}得 0 元，銀行補 1 元`);await fly('bank',a,1,g)}
   render();
   const ch=me?await buyPhase():aiBuy(a);
-  S.buying=null;
-  if(ch&&ch.lm){const l=LMS.find(x=>x.id===ch.lm);p.coins-=l.cost;p.lm[l.id]=true;log(`${p.n}起咗地標：${l.n}！`)}
+  S.buying=null;closeModal();
+  if(ch&&ch.lm){const l=LM[ch.lm];
+    if(!me){showPop(l,`${p.n}起咗${l.n}！`);await wait(T(400),g)}
+    await fly(a,'bank',l.cost,g);p.lm[l.id]=true;log(`${p.n}起咗地標：${l.n}！`);render();hit(a,'lm-'+l.id);
+    if(!me){await wait(T(500),g);hidePop()}}
   else if(ch&&ch.card){const st=S.stores[ch.si],sl=st.s[ch.j],c=CARD[sl.id];
-    p.coins-=c.cost;p.cards[c.id]=q(p,c.id)+1;if(--sl.k===0)st.s[ch.j]=null;refill(st);log(`${p.n}買咗${c.n}（${c.cost} 元）`)}
-  else{log(`${p.n}冇買嘢`);if(p.lm.airport){p.coins+=10;log(`${p.n}嘅機場：收 10 元`)}}
+    if(!me){showPop(c,`${p.n}買咗${c.n}`);await wait(T(400),g)}
+    await fly(a,'bank',c.cost,g);
+    p.cards[c.id]=q(p,c.id)+1;if(--sl.k===0)st.s[ch.j]=null;refill(st);log(`${p.n}買咗${c.n}（${c.cost} 元）`);render();hit(a,c.id);
+    if(!me){await wait(T(500),g);hidePop()}}
+  else{log(`${p.n}冇買嘢`);if(p.lm.airport){log(`${p.n}嘅機場：收 10 元`);showPop(LM.airport,`${p.n}冇買嘢，機場收 10 元`);await wait(T(300),g);await fly('bank',a,10,g);await wait(T(300),g);hidePop()}}
   render();
-  if(LMS.every(l=>p.lm[l.id])){S.over=true;S.msg=me?'你起齊 6 座地標，你贏咗！🎉':`${p.n}起齊 6 座地標，${p.n}贏咗。`;log(S.msg);render();return false}
+  if(LMS.every(l=>p.lm[l.id])){S.over=true;S.msg=me?'你起齊 6 座地標，你贏咗！':`${p.n}起齊 6 座地標，${p.n}贏咗。`;log(S.msg);render();showEnd();return false}
   if(q(p,'tech')&&p.coins>=1){
     const inv=me?await ask(`科技初創已投資 ${p.tech} 元，要唔要再投資 1 元？`,[{l:'唔投資',v:0,alt:1},{l:'投資 1 元',v:1}])
                 :(p.coins>=4&&Math.random()<.5?1:0);
-    S.ask=null;if(inv){p.coins--;p.tech++;log(`${p.n}投資咗科技初創，總共 ${p.tech} 元`)}
+    S.ask=null;if(inv){p.tech++;log(`${p.n}投資咗科技初創，總共 ${p.tech} 元`);await fly(a,'bank',1,g);render()}
   }
-  if(!me)await wait(500,g);
-  if(p.lm.park&&S.dice.length===2&&S.dice[0]===S.dice[1]){log(`${p.n}擲到兩粒一樣，主題公園：再玩多一回合`);return true}
+  if(!me)await wait(T(400),g);
+  if(p.lm.park&&S.dice.length===2&&S.dice[0]===S.dice[1]){log(`${p.n}擲到兩粒一樣，主題公園：再玩多一回合`);showPop(LM.park,`${p.n}再玩多一回合！`);await wait(T(1000),g);hidePop();return true}
   return false;
 }
 async function loop(g){
@@ -356,10 +509,10 @@ async function loop(g){
   while(!S.over){const again=await turn(a,g);if(S.over)break;if(!again)a=(a+1)%S.P.length}
 }
 
-/* 畫面 */
+/* ---------- 畫面 ---------- */
 function art(c){
   if(IMG[c.id])return `<img src="${IMG[c.id]}" alt="">`;
-  const col=COL[c.c]||COL.lm,t=c.t||'LM',g='<rect x="0" y="46" width="100" height="10" fill="#9fcb7a"/>';
+  const col=COL[c.c]||COL.lm,g='<rect x="0" y="46" width="100" height="10" fill="#9fcb7a"/>';
   const D={
     AG:`${g}<path d="M10 46 L30 26 H70 L90 46Z" fill="#e9c46a"/>${[34,46,58].map(y=>`<path d="M${y-14} 46 L${y+4} 28" stroke="${col}" stroke-width="3"/>`).join('')}<circle cx="82" cy="14" r="7" fill="#f2b31b"/>`,
     HU:`${g}<rect x="28" y="22" width="44" height="26" fill="#c4423a"/><path d="M24 24 L50 8 L76 24Z" fill="#7a2a24"/><path d="M42 48 V32 H58 V48 M42 32 L58 48 M58 32 L42 48" stroke="#fff" stroke-width="2" fill="none"/>`,
@@ -376,70 +529,109 @@ function art(c){
     park:`${g}<circle cx="50" cy="26" r="20" fill="none" stroke="${col}" stroke-width="3"/>${[0,60,120].map(r=>`<path d="M30 26 H70" stroke="${col}" stroke-width="2" transform="rotate(${r} 50 26)"/>`).join('')}<path d="M40 48 L50 26 L60 48" stroke="#555" stroke-width="3" fill="none"/>`,
     tower:`${g}<path d="M40 48 L50 6 L60 48Z" fill="none" stroke="${col}" stroke-width="3"/><path d="M44 32 H56 M42 40 H58" stroke="${col}" stroke-width="2"/><circle cx="50" cy="6" r="4" fill="#c4423a"/>`,
     airport:`${g}<rect x="8" y="30" width="30" height="16" fill="#f3e2c3"/><rect x="18" y="14" width="10" height="16" fill="${col}"/><path d="M46 26 L92 18 L94 22 L70 28 L80 38 L74 38 L60 30 L48 32Z" fill="#fff" stroke="#777"/>`};
-  return `<svg viewBox="0 0 100 56" aria-hidden="true">${D[c.lmId||t]}</svg>`;
+  return `<svg viewBox="0 0 100 56" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${D[c.lmId||c.t]}</svg>`;
 }
-function sceneSVG(p){
-  const items=CARDS.flatMap(c=>Array(q(p,c.id)).fill(c));let x=4,out='';
-  items.forEach((c,i)=>{const h=22+(i*7)%14,col=COL[c.c];
-    out+=`<g transform="translate(${x},${80-22-h})"><rect y="7" width="22" height="${h}" fill="${col}" stroke="rgba(0,0,0,.25)"/><path d="M-2 8 L11 0 L24 8Z" fill="${col}" stroke="rgba(0,0,0,.35)"/><rect x="4" y="13" width="5" height="5" fill="#fff8d6"/><rect x="13" y="13" width="5" height="5" fill="#fff8d6"/></g>`;x+=25});
-  x+=8;
-  LMS.forEach((l,i)=>{const on=p.lm[l.id],h=[30,36,40,44,52,48][i];
-    out+=`<g transform="translate(${x},${80-22-h})"><rect width="32" height="${h}" rx="3" fill="${on?COL.lm:'none'}" stroke="${on?'rgba(0,0,0,.3)':'currentColor'}" stroke-dasharray="${on?'':'4 3'}" opacity="${on?1:.4}"/>${on?'<rect x="7" y="7" width="18" height="6" fill="#f2b31b"/>':''}</g>`;x+=37});
-  return `<svg viewBox="0 0 ${Math.max(x,300)} 80" preserveAspectRatio="xMinYMax meet" aria-label="${p.n}嘅小鎮">${out}</svg>`;
+function bigHTML(c){
+  const col=c.lmId?COL.lm:COL[c.c];
+  return `<div class="big" style="--c:${col}"><div class="bh"><span>${c.lmId?'地標':range(c.a)}</span><span class="bcost"><span class="coin"></span>${c.cost}</span></div><div class="bart">${art(c)}</div><div class="bname">${c.n}</div><div class="btype">${c.lmId?'地標':TYPE[c.t]}</div><div class="bdesc">${c.d}</div></div>`;
 }
-function townHTML(i){
-  const p=S.P[i];
-  const lms=LMS.map(l=>`<span class="lmc ${p.lm[l.id]?'b':''}">${l.n}</span>`).join('');
-  const tags=CARDS.filter(c=>q(p,c.id)).map(c=>`<span class="tag ${c.c}">${c.n}${q(p,c.id)>1?' ×'+q(p,c.id):''}（${range(c.a)}）</span>`).join('');
-  const tech=q(p,'tech')?`<span class="tag purple">已投資 ${p.tech} 元</span>`:'';
-  return `<div class="town ${S.turn===i&&!S.over?'on':''}"><div class="thead"><span class="pname">${p.n}${S.turn===i&&!S.over?'（行緊）':''}</span><span class="coins"><span class="coin"></span>${p.coins}</span></div><div class="scene">${sceneSVG(p)}</div><div class="lms">${lms}</div><div class="owned">${tags}${tech}</div></div>`;
+function hudHTML(i){
+  const p=S.P[i],on=S.turn===i&&!S.over;
+  return `<div class="hud ${on?'on':''}" style="--pc:${PCOL[i]}"><div class="ava">${AVA[i]}</div><div class="hname">${p.n}${on?' ▶':''}</div><div class="hcoins"><span class="coin"></span><b data-coins="${i}">${p.coins}</b></div><div class="hsub">地標 ${lmN(p)}/6${q(p,'tech')?` · 投資 ${p.tech}`:''}</div></div>`;
 }
-function dieHTML(v,sm){return `<div class="die ${sm?'sm':''} ${animate?'roll':''}" aria-label="${v} 點">${[...Array(9)].map((_,k)=>`<i class="${PIPS[v].includes(k)?'p':''}"></i>`).join('')}</div>`}
-function cardBtn(c,attrs,ok,extra){
-  return `<button class="card ${c.lmId?'lm':c.c} ${ok?'can':''}" ${attrs} ${ok?'':'disabled'}><div class="ctop"><span class="num">${c.lmId?'地標':range(c.a)}</span><span class="left">${extra||''}</span></div><div class="art">${art(c)}</div><div class="cn">${c.n}</div><div class="cd">${c.d}</div><div class="cost"><span class="coin"></span>${c.cost}</div></button>`;
+function areaHTML(i){
+  const p=S.P[i],me=i===0,buy=me&&!!S.buying;
+  const lms=LMS.map(l=>{const can=buy&&!p.lm[l.id]&&p.coins>=l.cost;
+    return `<button class="lmt ${p.lm[l.id]?'b':''} ${can?'can':''}" data-lm="${l.id}" data-p="${i}" data-tile="${i}-lm-${l.id}" aria-label="${l.n}${p.lm[l.id]?'（已起）':''}">${art(l)}${me?`<span>${p.lm[l.id]?l.n:l.cost+' 元'}</span>`:''}</button>`}).join('');
+  const tiles=CARDS.filter(c=>q(p,c.id)).map(c=>`<button class="tile" style="--c:${COL[c.c]}" data-card="${c.id}" data-p="${i}" data-tile="${i}-${c.id}" aria-label="${c.n} ×${q(p,c.id)}"><span class="tn">${range(c.a)}</span>${art(c)}${q(p,c.id)>1?`<span class="tc">${q(p,c.id)}</span>`:''}</button>`).join('');
+  return `<div class="lmrow">${lms}</div><div class="tiles">${tiles}</div>`;
 }
+function md(v){return `<div class="md">${[...Array(9)].map((_,k)=>`<i class="${PIPS[v].includes(k)?'p':''}"></i>`).join('')}</div>`}
 function render(){
   if(!S.started){
-    $('opps').innerHTML='';$('me').innerHTML='';$('dice').innerHTML='';$('sum').textContent='';
-    $('msg').textContent='揀幾多個電腦對手？';
-    $('acts').innerHTML=[1,2,3].map(n=>`<button data-new="${n+1}">${n} 個電腦</button>`).join('');
-    $('shop').innerHTML='';$('log').innerHTML='';return;
+    ['a-top','a-left','a-right','a-bottom','c-TL','c-TR','c-BL','c-BR','market','bar'].forEach(id=>$(id).innerHTML='');
+    showSetup();return;
   }
-  $('opps').innerHTML=others(0).map(townHTML).join('');$('me').innerHTML=townHTML(0);
-  $('dice').innerHTML=S.dice.length?S.dice.map(v=>dieHTML(v)).join(''):'<span class="sum">未擲骰</span>';animate=false;
-  $('sum').textContent=S.dice.length>1||S.plus?`合共 ${dsum()+S.plus}${S.plus?'（碼頭 +2）':''}`:'';
-  $('msg').textContent=S.msg;
-  let a='';
-  if(S.ask)a=S.ask.opts.map((o,k)=>`<button class="${o.alt?'alt':''}" data-ask="${k}">${o.l}</button>`).join('');
-  else if(S.buying)a=`<button class="alt" data-skip="1">${S.P[0].lm.airport?'唔買，收 10 元':'唔買，完結回合'}</button>`;
-  else if(S.over)a=`<button data-restart="1">再玩一局</button>`;
-  $('acts').innerHTML=a;
+  const seats=S.seats,has=s=>seats.includes(s);
+  $('center').style.gridColumn=`${has('left')?2:1} / ${has('right')?3:4}`;
+  ['left','right'].forEach(s=>$('a-'+s).style.display=has(s)?'':'none');
+  ['top','left','right','bottom'].forEach(s=>{const i=seats.indexOf(s),el=$('a-'+s);
+    if(i<0){el.innerHTML='';el.className='parea empty'+(s==='left'||s==='right'?' side':'');return}
+    el.className='parea'+(s==='left'||s==='right'?' side':'')+(i===0?' me':'')+(S.turn===i&&!S.over?' on':'');
+    el.innerHTML=areaHTML(i)});
+  const used={};seats.forEach((s,i)=>used[HUDPOS[s]]=i);
+  const menu=`<div class="menu"><button class="mbtn" data-menu="log">紀錄</button><button class="mbtn" data-menu="rules">玩法</button><button class="mbtn" data-menu="speed">速度 ${SPEED}x</button></div>`;
+  let menuPlaced=false;
+  ['TL','TR','BL','BR'].forEach(k=>{const el=$('c-'+k);
+    if(used[k]!==undefined)el.innerHTML=hudHTML(used[k]);
+    else if(!menuPlaced){el.innerHTML=menu;menuPlaced=true}else el.innerHTML=''});
   const me=S.P[0],buy=!!S.buying;
-  const lmH=LMS.filter(l=>!me.lm[l.id]).map(l=>cardBtn({...l,lmId:l.id},`data-lm="${l.id}"`,buy&&me.coins>=l.cost)).join('');
-  let h=`<h3>你未起嘅地標</h3><div class="shop">${lmH||'<div class="empty">全部起好</div>'}</div>`;
-  S.stores.forEach((st,si)=>{
-    h+=`<h3>${st.nm}（剩 ${st.deck.length} 張未翻）</h3><div class="shop">`+st.s.map((sl,j)=>{
-      if(!sl)return '<div class="empty">空位</div>';
-      const c=CARD[sl.id],ok=buy&&me.coins>=c.cost&&!(c.c==='purple'&&q(me,c.id));
-      return cardBtn(c,`data-si="${si}" data-j="${j}"`,ok,`×${sl.k}`);
-    }).join('')+'</div>';
-  });
-  $('shop').innerHTML=h;
-  $('log').innerHTML=S.log.map(t=>`<div>${t}</div>`).join('');
+  const slot=(sl,si,j)=>{if(!sl)return '<div class="slot"><div class="eslot"></div></div>';
+    const c=CARD[sl.id],ok=canBuyCard(me,c);
+    return `<div class="slot"><button class="ccard ${buy?(ok?'can':'no'):''}" style="--c:${COL[c.c]}" data-si="${si}" data-j="${j}" aria-label="${c.n}，${range(c.a)} 點，${c.cost} 元"><span class="cnum">${range(c.a)}</span><span class="ccost"><span class="coin"></span>${c.cost}</span><span class="ccnt">×${sl.k}</span><span class="cart">${art(c)}</span><span class="cname">${c.n}</span></button></div>`};
+  const bank=`<div class="slot"><div class="bank" id="bank"><svg viewBox="0 0 60 40" aria-hidden="true">${[0,1,2].map(k=>`<ellipse cx="${18+k*12}" cy="${30-k*6}" rx="12" ry="5" fill="#f2b31b" stroke="#c98d07" stroke-width="2"/>`).join('')}</svg><b>銀行</b><small>牌庫 ${S.stores.map(s=>s.deck.length).join('·')}</small></div></div>`;
+  $('market').innerHTML=S.stores.map((st,si)=>st.s.map((sl,j)=>slot(sl,si,j)).join('')).join('')+bank;layoutMarket();
+  let acts='';
+  if(S.ask&&S.ask.opts.length<=3)acts=S.ask.opts.map((o,k)=>`<button class="btn ${o.alt?'alt':''}" data-ask="${k}">${o.l}</button>`).join('');
+  else if(S.ask)acts=`<button class="btn" data-openask="1">揀選項</button>`;
+  else if(S.buying)acts=`<button class="btn alt" data-skip="1">${me.lm.airport?'唔買，收 10 元':'唔買，完結回合'}</button>`;
+  else if(S.over)acts=`<button class="btn" data-restart="1">再玩一局</button>`;
+  const dice=S.dice.length?`<div class="mdice">${S.dice.map(md).join('')}</div>`:'';
+  $('bar').innerHTML=`${dice}<div class="msg">${S.msg}${S.plus?'（碼頭 +2）':''}</div><div class="acts">${acts}</div>${menuPlaced?'':`<div class="tools"><button class="mbtn" data-menu="log">紀錄</button><button class="mbtn" data-menu="rules">玩法</button><button class="mbtn" data-menu="speed">${SPEED}x</button></div>`}`;
+  if(S.ask&&S.ask.opts.length>3&&!$('modal').classList.contains('show'))openAsk();
 }
+function layoutMarket(){
+  const m=$('market'),W=m.clientWidth-12,H=m.clientHeight-12,N=m.children.length,gap=5;let best={w:0,c:5};
+  for(let c=3;c<=8;c++){const r=Math.ceil(N/c),w=Math.min((W-gap*(c-1))/c,((H-gap*(r-1))/r)*.74,140);if(w>best.w)best={w,c}}
+  m.style.gridTemplateColumns=`repeat(${best.c},${Math.floor(best.w)}px)`;m.style.gridAutoRows=`${Math.floor(best.w/.74)}px`;
+}
+/* 彈出視窗 */
+function openModal(html){$('modal').innerHTML=`<div class="mbox">${html}</div>`;$('modal').classList.add('show');hideHover()}
+function closeModal(){$('modal').classList.remove('show');$('modal').innerHTML=''}
+function openAsk(){openModal(`<h2>${S.ask.msg}</h2><div class="mopts">${S.ask.opts.map((o,k)=>`<button class="btn alt" data-ask="${k}">${o.l}</button>`).join('')}</div>`)}
+function showSetup(){openModal(`<h2>骰子小鎮</h2><p class="mtext">擲骰收錢、買卡起屋，邊個先起齊 6 座地標就贏。</p><p><b>揀幾多個電腦對手？</b></p><div class="mopts">${[1,2,3].map(n=>`<button class="btn" data-new="${n+1}">${n} 個電腦</button>`).join('')}</div>`)}
+function showEnd(){openModal(`<h2>${S.msg}</h2><div class="mopts"><button class="btn" data-restart="1">再玩一局</button><button class="btn alt" data-close="1">睇返個枱面</button></div>`)}
+function showDetail(d){
+  const me=S.P[0];let c,btn='',why='';
+  if(d.si!==undefined){const sl=S.stores[+d.si].s[+d.j];if(!sl)return;c=CARD[sl.id];
+    if(S.buying){if(canBuyCard(me,c))btn=`<button class="btn" data-buy="${d.si}|${d.j}">用 ${c.cost} 元買</button>`;
+      else why=c.cost>me.coins?'你嘅錢唔夠':'同名紫卡只可以有 1 張'}}
+  else if(d.lm){c=LM[d.lm];const own=S.P[+d.p];
+    if(own.lm[d.lm])why=`${own.n}已經起咗`;
+    else if(+d.p===0&&S.buying){if(me.coins>=c.cost)btn=`<button class="btn" data-buylm="${d.lm}">用 ${c.cost} 元起</button>`;else why='你嘅錢唔夠'}}
+  else if(d.card){c=CARD[d.card];why=`${S.P[+d.p].n}有 ${q(S.P[+d.p],c.id)} 張`}
+  if(!c)return;
+  openModal(`${bigHTML(c)}${why?`<div class="why">${why}</div>`:''}<div class="mopts">${btn}<button class="btn alt" data-close="1">${btn?'取消':'關閉'}</button></div>`);
+}
+function showHover(d){
+  if($('modal').classList.contains('show')||$('pop').classList.contains('show'))return;
+  let c;if(d.si!==undefined){const sl=S.stores[+d.si].s[+d.j];c=sl&&CARD[sl.id]}else if(d.lm)c=LM[d.lm];else if(d.card)c=CARD[d.card];
+  if(!c)return;$('hover').innerHTML=bigHTML(c);$('hover').classList.add('show');
+}
+function hideHover(){$('hover').classList.remove('show')}
 
 document.addEventListener('click',e=>{
-  const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
-  if(d.new)newGame(+d.new);
-  else if(d.restart){S={started:false,P:[],log:[],dice:[],gen:S.gen+1};render()}
-  else if(d.ask!==undefined&&S.ask){const {opts,res}=S.ask;S.ask=null;res(opts[+d.ask].v)}
-  else if(S.buying){
-    const res=S.buying;
-    if(d.skip){S.buying=null;res(null)}
-    else if(d.lm){S.buying=null;res({lm:d.lm})}
-    else if(d.si!==undefined){S.buying=null;res({card:S.stores[+d.si].s[+d.j].id,si:+d.si,j:+d.j})}
-  }
+  const b=e.target.closest('button');
+  if(!b){if(e.target.id==='modal'&&S.started&&!S.ask)closeModal();return}
+  if(b.disabled)return;const d=b.dataset;
+  if(d.new){closeModal();newGame(+d.new)}
+  else if(d.restart){S.gen++;S={started:false,P:[],log:[],dice:[],gen:S.gen};closeModal();hidePop();hideDice();$('fx').innerHTML='';render()}
+  else if(d.close)closeModal();
+  else if(d.ask!==undefined&&S.ask){const {opts,res}=S.ask;S.ask=null;closeModal();res(opts[+d.ask].v)}
+  else if(d.openask&&S.ask)openAsk();
+  else if(d.buy&&S.buying){const [si,j]=d.buy.split('|').map(Number),res=S.buying;S.buying=null;closeModal();res({card:S.stores[si].s[j].id,si,j})}
+  else if(d.buylm&&S.buying){const res=S.buying;S.buying=null;closeModal();res({lm:d.buylm})}
+  else if(d.skip&&S.buying){const res=S.buying;S.buying=null;res(null)}
+  else if(d.menu==='log')openModal(`<h2>紀錄</h2><div class="mlog">${S.log.map(t=>`<div>${t}</div>`).join('')}</div><button class="btn alt" data-close="1">關閉</button>`);
+  else if(d.menu==='rules')openModal(`<h2>玩法</h2><div class="mtext"><p>每回合：擲骰 → 中咗嘅卡結算 → 買一張卡或者起一座地標（可以唔買）。起齊 6 座地標就贏。</p><div class="key"><span class="tag" style="background:${COL.blue}">藍：任何人擲中</span><span class="tag" style="background:${COL.green}">綠：自己擲中</span><span class="tag" style="background:${COL.red}">紅：對手擲中，問佢收錢</span><span class="tag" style="background:${COL.purple}">紫：自己擲中，同名只可有 1 張</span></div><p>結算次序：紅 → 藍、綠 → 紫。買嘢前得 0 元，銀行補 1 元。</p><p>農業卡：菜園、花圃、果園。商店：麵包舖、士多、花店。餐廳：全部紅卡。</p><p>撳任何一張卡都可以睇詳情；用電腦嘅話，滑鼠指住都會放大。</p></div><button class="btn alt" data-close="1">關閉</button>`);
+  else if(d.menu==='speed'){SPEED=SPEED===1?2:SPEED===2?3:1;render()}
+  else if(d.si!==undefined||d.lm||d.card)showDetail(d);
 });
+if(matchMedia('(hover: hover)').matches){
+  document.addEventListener('pointerover',e=>{const b=e.target.closest('[data-si],[data-lm],[data-card]');if(b)showHover(b.dataset)});
+  document.addEventListener('pointerout',e=>{const b=e.target.closest('[data-si],[data-lm],[data-card]');if(b&&!b.contains(e.relatedTarget))hideHover()});
+}
+addEventListener('resize',()=>{if(S.started)render()});
 render();
 }
 </script>
