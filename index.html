@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>骰子小鎮</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 輕鬆、熱鬧嘅桌遊夜
+   IDEA: 一張擺滿卡牌嘅遊戲枱，幾個小鎮圍住個商店
+   PICTURE: 每個玩家嘅小鎮天際線，一張卡一間屋，地標未起係虛線
+   COLOUR and TYPE: 天藍天空、金色錢幣，藍綠紅紫四色卡；Noto Sans TC 粗體
+   LAYOUT: 對手小鎮 → 骰子同選擇 → 你嘅小鎮 → 商店 → 紀錄 */
+:root{color-scheme:light dark;
+--bg:light-dark(#fbf7ef,#17140f);--ink:light-dark(#221d17,#f3ece0);--muted:light-dark(#6e6458,#b3a898);
+--panel:light-dark(#ffffff,#241f18);--line:light-dark(#e6dccb,#3a3227);
+--sky:light-dark(#cfe7f4,#1d2d3d);--ground:light-dark(#b8d59a,#2c3a24);
+--coin:#f2b31b;--blue:#2f6fb5;--green:#2e8b57;--red:#c4423a;--purple:#7a4fb0;--lm:#b5701f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans TC",system-ui,"PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+.wrap{max-width:860px;margin:0 auto;padding:14px max(3vw,12px) 40px}
+h1{font-size:32px;line-height:1.05;margin:4px 0 2px;font-weight:900}
+.sub{color:var(--muted);font-size:14px;margin:0 0 12px}
+.towns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:8px;margin-bottom:10px}
+.town{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;transition:box-shadow .3s}
+.town.on{box-shadow:0 0 0 3px var(--coin)}
+.thead{display:flex;justify-content:space-between;align-items:center;padding:7px 12px;gap:8px}
+.pname{font-weight:900;font-size:16px}
+.coins{display:inline-flex;align-items:center;gap:6px;font-weight:900;font-size:19px}
+.coin{width:20px;height:20px;border-radius:50%;background:var(--coin);border:2px solid #c98d07;display:inline-block;flex:none}
+.scene{background:linear-gradient(var(--sky) 74%,var(--ground) 74%);height:80px;padding:0 6px}
+.scene svg{width:100%;height:100%;display:block}
+.lms{display:flex;flex-wrap:wrap;gap:4px;padding:7px 12px 0}
+.lmc{font-size:13px;padding:1px 7px;border-radius:999px;border:1px dashed var(--muted);color:var(--muted);white-space:nowrap}
+.lmc.b{background:var(--lm);border:1px solid var(--lm);color:#fff}
+.owned{display:flex;flex-wrap:wrap;gap:4px;padding:7px 12px 9px}
+.tag{font-size:13px;padding:1px 7px;border-radius:6px;color:#fff;white-space:nowrap}
+.tbl{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;text-align:center}
+.dice{display:flex;gap:12px;justify-content:center;align-items:center;min-height:60px}
+.die{width:54px;height:54px;border-radius:12px;background:#fff;border:2px solid #221d17;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:7px;box-shadow:0 3px 0 #221d17}
+.die.sm{width:38px;height:38px;padding:5px;border-radius:9px}
+.die i{width:9px;height:9px;border-radius:50%;background:#221d17;place-self:center;visibility:hidden}
+.die.sm i{width:6px;height:6px}
+.die i.p{visibility:visible}
+.die.roll{animation:spin .45s ease-out}
+@keyframes spin{from{transform:rotate(-200deg) scale(.6)}to{transform:none}}
+@media(prefers-reduced-motion:reduce){.die.roll{animation:none}}
+.sum{font-size:14px;color:var(--muted)}
+.msg{font-weight:700;font-size:17px;margin:8px 0 4px;text-wrap:balance}
+.acts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+button{font:inherit;font-weight:700;min-height:44px;border-radius:12px;padding:8px 16px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+button.alt{background:transparent;color:var(--ink)}
+button:focus-visible{outline:3px solid var(--coin);outline-offset:2px}
+h2{font-size:17px;margin:16px 0 8px;font-weight:900}
+h3{font-size:14px;margin:12px 0 6px;color:var(--muted);font-weight:700}
+.shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.card{all:unset;box-sizing:border-box;cursor:pointer;border-radius:12px;padding:8px 9px;color:#fff;display:flex;flex-direction:column;gap:3px;min-height:100%;border:2px solid rgba(0,0,0,.15)}
+.card:focus-visible{outline:3px solid var(--coin);outline-offset:2px}
+.card[disabled]{opacity:.4;cursor:default}
+.card.can{box-shadow:0 0 0 3px var(--coin)}
+.ctop{display:flex;justify-content:space-between;align-items:center;gap:4px}
+.num{background:#fff;color:#221d17;border-radius:999px;padding:0 8px;font-weight:900;font-size:14px;white-space:nowrap}
+.left{font-size:13px;font-weight:700;white-space:nowrap}
+.art{background:rgba(255,255,255,.9);border-radius:8px;height:58px;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.art svg,.art img{width:100%;height:100%;object-fit:contain;display:block}
+.cn{font-weight:900;font-size:15px}
+.cd{font-size:13px;line-height:1.35;flex:1}
+.cost{display:flex;align-items:center;gap:5px;font-weight:900}
+.cost .coin{width:15px;height:15px}
+.empty{border:2px dashed var(--line);border-radius:12px;min-height:120px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px}
+.blue{background:var(--blue)}.green{background:var(--green)}.red{background:var(--red)}.purple{background:var(--purple)}.lm{background:var(--lm)}
+.log{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;max-height:200px;overflow:auto;font-size:14px;color:var(--muted)}
+.log div:first-child{color:var(--ink);font-weight:700}
+details{margin-top:12px;font-size:15px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+summary{font-weight:900;cursor:pointer}
+.key{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>骰子小鎮</h1>
+  <p class="sub">擲骰收錢、買卡起屋，邊個先起齊 6 座地標就贏。</p>
+  <div class="towns" id="opps"></div>
+  <div class="tbl">
+    <div class="dice" id="dice"></div>
+    <div class="sum" id="sum"></div>
+    <div class="msg" id="msg"></div>
+    <div class="acts" id="acts"></div>
+  </div>
+  <div class="towns" id="me"></div>
+  <h2>商店</h2>
+  <div id="shop"></div>
+  <h2>紀錄</h2>
+  <div class="log" id="log"></div>
+  <details>
+    <summary>玩法</summary>
+    <p>每回合：擲骰 → 中咗嘅卡結算 → 買一張卡或者起一座地標（可以唔買）。起齊 6 座地標就贏。</p>
+    <div class="key"><span class="tag blue">藍卡：任何人擲中都收錢</span><span class="tag green">綠卡：自己擲中先收錢</span><span class="tag red">紅卡：對手擲中，對手畀錢你</span><span class="tag purple">紫卡：自己擲中，問對手攞錢或者換卡；同名紫卡只可以有 1 張</span><span class="tag lm">地標</span></div>
+    <p>結算次序：紅卡 → 藍卡同綠卡 → 紫卡。買嘢之前得 0 元，銀行補你 1 元。商店分 1–6 點、7 點以上同紫卡三堆，賣完會自動補卡。</p>
+    <p>農業卡：菜園、花圃、果園。商店：麵包舖、士多、花店。餐廳：全部紅卡。</p>
+  </details>
+</div>
+<script>
+{
+/* 自訂卡圖：將你自己嘅圖放入 IMG，例如 veg:'img/veg.png'。冇填嘅卡會用內置插圖。 */
+const IMG={};
+
+const CARDS=[
+{id:'veg',n:'菜園',c:'blue',t:'AG',a:[1,1],cost:1,v:1,d:'任何人擲中：收 1 元'},
+{id:'ranch',n:'牧場',c:'blue',t:'HU',a:[2,2],cost:1,v:1,d:'任何人擲中：收 1 元'},
+{id:'flower',n:'花圃',c:'blue',t:'AG',a:[4,4],cost:2,v:1,d:'任何人擲中：收 1 元'},
+{id:'forest',n:'林場',c:'blue',t:'IN',a:[5,5],cost:3,v:1,d:'任何人擲中：收 1 元'},
+{id:'boat',n:'小漁船',c:'blue',t:'FI',a:[8,8],cost:2,v:3,d:'任何人擲中：有碼頭就收 3 元'},
+{id:'orchard',n:'果園',c:'blue',t:'AG',a:[10,10],cost:3,v:3,d:'任何人擲中：收 3 元'},
+{id:'trawler',n:'遠洋漁船',c:'blue',t:'FI',a:[12,14],cost:5,v:0,d:'任何人擲中：有碼頭就擲 2 粒骰，收骰數總和'},
+{id:'bakery',n:'麵包舖',c:'green',t:'ST',a:[2,3],cost:1,v:1,d:'自己擲中：收 1 元'},
+{id:'kiosk',n:'士多',c:'green',t:'ST',a:[2,2],cost:0,v:2,d:'自己擲中：起咗 1 座或以下地標，收 2 元'},
+{id:'demo',n:'拆樓公司',c:'green',t:'CO',a:[4,4],cost:2,v:8,d:'自己擲中：要拆走自己 1 座地標，收 8 元'},
+{id:'florist',n:'花店',c:'green',t:'ST',a:[6,6],cost:1,v:1,d:'自己擲中：每個花圃收 1 元'},
+{id:'dairy',n:'奶品廠',c:'green',t:'FA',a:[7,7],cost:5,v:3,d:'自己擲中：每個牧場收 3 元'},
+{id:'furn',n:'木器廠',c:'green',t:'FA',a:[8,8],cost:3,v:3,d:'自己擲中：每個林場收 3 元'},
+{id:'mover',n:'搬屋公司',c:'green',t:'CO',a:[9,10],cost:2,v:4,d:'自己擲中：要送 1 間非紫色建築畀對手，收 4 元'},
+{id:'soda',n:'汽水廠',c:'green',t:'FA',a:[11,11],cost:5,v:1,d:'自己擲中：全場每間餐廳收 1 元'},
+{id:'market',n:'街市',c:'green',t:'FA',a:[11,12],cost:2,v:2,d:'自己擲中：每張農業卡收 2 元'},
+{id:'sushi',n:'壽司舖',c:'red',t:'RE',a:[1,1],cost:2,v:3,d:'對手擲中：你有碼頭就收佢 3 元'},
+{id:'cafe',n:'茶餐廳',c:'red',t:'RE',a:[3,3],cost:2,v:1,d:'對手擲中：收佢 1 元'},
+{id:'steak',n:'扒房',c:'red',t:'RE',a:[5,5],cost:3,v:5,d:'對手擲中：佢起咗 2 座或以上地標，收佢 5 元'},
+{id:'pizza',n:'薄餅店',c:'red',t:'RE',a:[7,7],cost:1,v:1,d:'對手擲中：收佢 1 元'},
+{id:'diner',n:'酒樓',c:'red',t:'RE',a:[9,10],cost:3,v:2,d:'對手擲中：收佢 2 元'},
+{id:'club',n:'私人會所',c:'red',t:'RE',a:[12,14],cost:4,v:0,d:'對手擲中：佢起咗 3 座或以上地標，收晒佢啲錢'},
+{id:'stadium',n:'體育館',c:'purple',t:'OF',a:[6,6],cost:6,v:2,d:'自己擲中：每個對手畀你 2 元'},
+{id:'biz',n:'商業中心',c:'purple',t:'OF',a:[6,6],cost:8,v:0,d:'自己擲中：同對手交換一間非紫色建築'},
+{id:'press',n:'報館',c:'purple',t:'OF',a:[7,7],cost:5,v:1,d:'自己擲中：對手每間商店或餐廳畀你 1 元'},
+{id:'tax',n:'稅局',c:'purple',t:'OF',a:[8,9],cost:4,v:0,d:'自己擲中：對手有 10 元或以上，收佢一半'},
+{id:'tech',n:'科技初創',c:'purple',t:'OF',a:[10,10],cost:1,v:0,d:'自己擲中：每個對手畀你「已投資金額」；回合尾可以投資 1 元'}];
+const LMS=[
+{id:'harbor',n:'碼頭',cost:2,d:'擲到 10 或以上，可以揀 +2'},
+{id:'station',n:'火車站',cost:4,d:'可以揀擲 1 粒或者 2 粒骰'},
+{id:'mall',n:'商場',cost:10,d:'你嘅商店同餐廳，每次多收 1 元'},
+{id:'park',n:'主題公園',cost:16,d:'兩粒骰擲到一樣，再玩多一回合'},
+{id:'tower',n:'電視塔',cost:22,d:'每回合可以重擲一次'},
+{id:'airport',n:'機場',cost:30,d:'回合入面冇買嘢，收 10 元'}];
+const CARD=Object.fromEntries(CARDS.map(c=>[c.id,c]));
+const BY=col=>CARDS.filter(c=>c.c===col);
+const REDS=BY('red'),BLUES=BY('blue'),GREENS=BY('green'),PURPLES=BY('purple');
+const COL={blue:'#2f6fb5',green:'#2e8b57',red:'#c4423a',purple:'#7a4fb0',lm:'#b5701f'};
+const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+const NAMES=['你','電腦 A','電腦 B','電腦 C'];
+const $=id=>document.getElementById(id);
+const r6=()=>1+Math.floor(Math.random()*6);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const ABORT={};
+let S={started:false,P:[],log:[],dice:[],gen:0},animate=false;
+
+const q=(p,id)=>p.cards[id]||0;
+const lmN=p=>LMS.filter(l=>p.lm[l.id]).length;
+const typeN=(p,t)=>CARDS.filter(c=>c.t===t).reduce((s,c)=>s+q(p,c.id),0);
+const range=a=>a[0]===a[1]?''+a[0]:a[0]+'–'+a[1];
+const dsum=()=>S.dice.reduce((a,b)=>a+b,0);
+const others=a=>S.P.map((_,i)=>i).filter(i=>i!==a);
+function log(t){S.log.unshift(t);if(S.log.length>80)S.log.length=80}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+function newGame(n){
+  const g=++S.gen;
+  S={started:true,gen:g,P:NAMES.slice(0,n).map(nm=>({n:nm,coins:3,tech:0,cards:{veg:1,bakery:1},lm:Object.fromEntries(LMS.map(l=>[l.id,false]))})),
+     log:[],dice:[],turn:0,over:false,ask:null,buying:null,msg:''};
+  const deck=f=>shuffle(CARDS.filter(f).flatMap(c=>Array(c.c==='purple'?n:6).fill(c.id)));
+  S.stores=[{nm:'1–6 點',slots:5,deck:deck(c=>c.c!=='purple'&&c.a[1]<=6)},
+            {nm:'7 點以上',slots:5,deck:deck(c=>c.c!=='purple'&&c.a[0]>=7)},
+            {nm:'紫卡（大型建築）',slots:2,deck:deck(c=>c.c==='purple')}];
+  S.stores.forEach(st=>{st.s=Array(st.slots).fill(null);refill(st)});
+  log(`新一局開始，${n} 個玩家，你先行。`);
+  loop(g).catch(e=>{if(e!==ABORT)throw e});
+}
+function refill(st){
+  while(st.s.some(x=>!x)&&st.deck.length){
+    const id=st.deck.pop(),ex=st.s.find(x=>x&&x.id===id);
+    if(ex)ex.k++;else st.s[st.s.findIndex(x=>!x)]={id,k:1};
+  }
+}
+async function wait(ms,g){await sleep(ms);if(g!==S.gen)throw ABORT}
+function ask(msg,opts){S.msg=msg;return new Promise(res=>{S.ask={opts,res};render()})}
+
+/* 結算：紅 → 藍 → 綠 → 紫（換卡、拆樓、搬屋另外處理） */
+function per(c,o,act,tuna){
+  const mall=o.lm.mall&&(c.t==='ST'||c.t==='RE')?1:0;
+  switch(c.id){
+    case 'boat':return o.lm.harbor?3:0;
+    case 'trawler':return o.lm.harbor?tuna:0;
+    case 'kiosk':return lmN(o)<=1?2+mall:0;
+    case 'florist':return q(o,'flower')*(1+mall);
+    case 'dairy':return 3*typeN(o,'HU');
+    case 'furn':return 3*typeN(o,'IN');
+    case 'soda':return S.P.reduce((s,p)=>s+typeN(p,'RE'),0);
+    case 'market':return 2*typeN(o,'AG');
+    case 'sushi':return o.lm.harbor?3+mall:0;
+    case 'steak':return lmN(act)>=2?5+mall:0;
+    case 'club':return lmN(act)>=3?1e9:0;
+    case 'demo':case 'mover':return 0;
+    default:return c.v+mall;
+  }
+}
+function calc(roll,a,coins,tuna){
+  coins=coins.slice();const P=S.P,n=P.length,L=[],act=P[a];
+  const on=c=>roll>=c.a[0]&&roll<=c.a[1];
+  for(let k=1;k<n;k++){const oi=(a-k+n)%n,o=P[oi];
+    REDS.filter(on).forEach(c=>{const cnt=q(o,c.id);if(!cnt)return;const v=per(c,o,act);if(v<=0)return;
+      const amt=Math.min(v*cnt,coins[a]);
+      if(amt>0){coins[a]-=amt;coins[oi]+=amt;L.push(`${o.n}嘅${c.n}向${act.n}收 ${amt} 元`)}
+      else L.push(`${o.n}嘅${c.n}中咗，但${act.n}冇錢畀`)})}
+  P.forEach((o,i)=>BLUES.filter(on).forEach(c=>{const cnt=q(o,c.id),g=cnt*per(c,o,act,tuna);
+    if(g>0){coins[i]+=g;L.push(`${o.n}嘅${c.n}收 ${g} 元`)}}));
+  GREENS.filter(on).forEach(c=>{const g=q(act,c.id)*per(c,act,act,tuna);
+    if(g>0){coins[a]+=g;L.push(`${act.n}嘅${c.n}收 ${g} 元`)}});
+  PURPLES.filter(on).forEach(c=>{if(!q(act,c.id)||c.id==='biz')return;let tot=0;
+    P.forEach((o,i)=>{if(i===a)return;let v=0;
+      if(c.id==='stadium')v=2;else if(c.id==='press')v=typeN(o,'ST')+typeN(o,'RE');
+      else if(c.id==='tax')v=coins[i]>=10?Math.floor(coins[i]/2):0;else if(c.id==='tech')v=act.tech;
+      v=Math.min(v,coins[i]);if(v>0){coins[i]-=v;coins[a]+=v;tot+=v}});
+    L.push(`${act.n}嘅${c.n}${tot?`收到 ${tot} 元`:'收唔到錢'}`)});
+  return{coins,L};
+}
+function evDelta(i,a,nd){
+  const base=S.P.map(p=>p.coins);let t=0;const f=s=>{t+=calc(s,a,base,7).coins[i]-base[i]};
+  if(nd===1){for(let d=1;d<=6;d++)f(d);return t/6}
+  for(let x=1;x<=6;x++)for(let y=1;y<=6;y++)f(x+y);return t/36;
+}
+const gain=(a,s)=>calc(s,a,S.P.map(p=>p.coins),7).coins[a]-S.P[a].coins;
+
+/* AI */
+function aiValue(i){
+  return S.P.reduce((v,p,a)=>v+(a===i?Math.max(evDelta(i,i,1),p.lm.station?evDelta(i,i,2):-1e9):evDelta(i,a,p.lm.station?2:1)),0);
+}
+function aiBuy(i){
+  const p=S.P[i],todo=LMS.filter(l=>!p.lm[l.id]);
+  const lm=todo.filter(l=>l.cost<=p.coins).sort((x,y)=>y.cost-x.cost)[0];
+  if(lm)return{lm:lm.id};
+  if(p.lm.airport)return null;
+  const next=todo[0];
+  if(next&&p.coins>=next.cost-2&&Math.random()<.6)return null;
+  const base=aiValue(i);let best=null,bs=.01;
+  S.stores.forEach((st,si)=>st.s.forEach((sl,j)=>{
+    if(!sl)return;const c=CARD[sl.id];
+    if(c.cost>p.coins||(c.c==='purple'&&q(p,c.id))||c.id==='demo'||c.id==='mover')return;
+    p.cards[c.id]=q(p,c.id)+1;let v=aiValue(i)-base;p.cards[c.id]--;
+    if(c.id==='tech')v+=.4;if(c.id==='biz')v+=.6;
+    v=v/Math.max(c.cost,1)+Math.random()*.03;
+    if(v>bs){bs=v;best={card:c.id,si,j}}
+  }));
+  return best;
+}
+
+async function doRoll(nd,g){
+  S.dice=Array.from({length:nd},r6);S.plus=0;animate=true;
+  log(`${S.P[S.turn].n}擲出 ${S.dice.join(' + ')}${nd>1?' = '+dsum():''}`);
+  render();await wait(450,g);
+}
+async function demolish(a){
+  const p=S.P[a];let k=q(p,'demo');
+  while(k-->0){
+    const built=LMS.filter(l=>p.lm[l.id]);
+    if(!built.length){log(`${p.n}嘅拆樓公司：冇地標可以拆`);return}
+    const id=a===0?await ask('拆樓公司：揀一座地標拆走（之後要重新起）',built.map(l=>({l:`${l.n}（${l.cost} 元）`,v:l.id})))
+                  :built.sort((x,y)=>x.cost-y.cost)[0].id;
+    S.ask=null;p.lm[id]=false;p.coins+=8;log(`${p.n}嘅拆樓公司拆咗${LMS.find(l=>l.id===id).n}，收 8 元`);render();
+  }
+}
+async function moveOut(a){
+  const p=S.P[a];let k=q(p,'mover');
+  while(k-->0){
+    const own=CARDS.filter(c=>c.c!=='purple'&&q(p,c.id));if(!own.length)return;
+    const opp=others(a);let cid,ti;
+    if(a===0){
+      cid=await ask('搬屋公司：揀一間建築送走',own.map(c=>({l:`${c.n} ×${q(p,c.id)}`,v:c.id})));
+      ti=opp.length===1?opp[0]:await ask('送畀邊個？',opp.map(i=>({l:S.P[i].n,v:i})));
+    }else{cid=own.sort((x,y)=>x.cost-y.cost)[0].id;ti=opp.sort((x,y)=>lmN(S.P[x])-lmN(S.P[y]))[0]}
+    S.ask=null;const o=S.P[ti];p.cards[cid]--;o.cards[cid]=q(o,cid)+1;p.coins+=4;
+    log(`${p.n}嘅搬屋公司將${CARD[cid].n}送咗畀${o.n}，收 4 元`);render();
+  }
+}
+async function swap(a){
+  const p=S.P[a],ok=pl=>CARDS.filter(c=>c.c!=='purple'&&q(pl,c.id));
+  const opp=others(a).filter(i=>ok(S.P[i]).length),own=ok(p);
+  if(!opp.length||!own.length){log(`${p.n}嘅商業中心：冇卡可以換`);return}
+  let ti,tid,mid;
+  if(a===0){
+    const opts=[];opp.forEach(i=>ok(S.P[i]).forEach(c=>opts.push({l:`${S.P[i].n}：${c.n}`,v:i+'|'+c.id})));
+    const pick=(await ask('商業中心：揀一間你想攞嘅建築',opts)).split('|');ti=+pick[0];tid=pick[1];
+    mid=await ask('揀一間你自己嘅建築換出去',own.map(c=>({l:`${c.n} ×${q(p,c.id)}`,v:c.id})));
+  }else{
+    let best=null;opp.forEach(i=>ok(S.P[i]).forEach(c=>{if(!best||c.cost>best.c.cost)best={i,c}}));
+    ti=best.i;tid=best.c.id;mid=own.sort((x,y)=>x.cost-y.cost)[0].id;
+  }
+  S.ask=null;const o=S.P[ti];
+  o.cards[tid]--;p.cards[tid]=q(p,tid)+1;p.cards[mid]--;o.cards[mid]=q(o,mid)+1;
+  log(`${p.n}嘅商業中心：用${CARD[mid].n}換咗${o.n}嘅${CARD[tid].n}`);render();
+}
+function buyPhase(){
+  const p=S.P[0];
+  S.msg=p.lm.airport?'買一張卡或者起地標；唔買可以收機場 10 元':'買一張卡或者起一座地標，或者跳過';
+  return new Promise(res=>{S.buying=res;render()});
+}
+
+async function turn(a,g){
+  const P=S.P,p=P[a],me=a===0;
+  S.turn=a;S.dice=[];S.plus=0;S.ask=null;
+  log(`—— ${p.n}嘅回合 ——`);S.msg=me?'輪到你':`${p.n}諗緊…`;render();
+  if(!me)await wait(700,g);
+  let nd=1;
+  if(p.lm.station)nd=me?await ask('輪到你：擲幾多粒骰？',[{l:'擲 1 粒',v:1},{l:'擲 2 粒',v:2}]):(evDelta(a,a,2)>evDelta(a,a,1)?2:1);
+  else if(me)await ask('輪到你：擲骰！',[{l:'擲骰',v:1}]);
+  S.ask=null;await doRoll(nd,g);
+  if(p.lm.tower){
+    const re=me?await ask(`擲到 ${dsum()}，要唔要用電視塔重擲？`,[{l:'保留',v:0},{l:'重擲',v:1,alt:1}])
+               :(gain(a,dsum())<.6*evDelta(a,a,nd)?1:0);
+    S.ask=null;if(re){log(`${p.n}用電視塔重擲`);await doRoll(nd,g)}
+  }
+  let s=dsum();
+  if(p.lm.harbor&&s>=10){
+    const add=me?await ask(`擲到 ${s}，要唔要用碼頭 +2？`,[{l:`維持 ${s}`,v:0},{l:`+2 變 ${s+2}`,v:1}])
+                :(gain(a,s+2)>gain(a,s)?1:0);
+    S.ask=null;if(add){s+=2;S.plus=2;log(`${p.n}用碼頭 +2，點數變 ${s}`)}
+  }
+  let tuna=0;
+  if(s>=12&&P.some(o=>q(o,'trawler')&&o.lm.harbor)){const t=[r6(),r6()];tuna=t[0]+t[1];log(`遠洋漁船出海擲骰：${t.join(' + ')} = ${tuna}`)}
+  const r=calc(s,a,P.map(x=>x.coins),tuna);
+  r.coins.forEach((c,i)=>P[i].coins=c);r.L.forEach(log);if(!r.L.length)log(`點數 ${s}：冇卡中到`);
+  S.msg=`點數 ${s}`;render();await wait(me?300:800,g);
+  if(s===4&&q(p,'demo'))await demolish(a);
+  if(s>=9&&s<=10&&q(p,'mover'))await moveOut(a);
+  if(s===6&&q(p,'biz'))await swap(a);
+  if(p.coins===0){p.coins=1;log(`${p.n}得 0 元，銀行補 1 元`)}
+  render();
+  const ch=me?await buyPhase():aiBuy(a);
+  S.buying=null;
+  if(ch&&ch.lm){const l=LMS.find(x=>x.id===ch.lm);p.coins-=l.cost;p.lm[l.id]=true;log(`${p.n}起咗地標：${l.n}！`)}
+  else if(ch&&ch.card){const st=S.stores[ch.si],sl=st.s[ch.j],c=CARD[sl.id];
+    p.coins-=c.cost;p.cards[c.id]=q(p,c.id)+1;if(--sl.k===0)st.s[ch.j]=null;refill(st);log(`${p.n}買咗${c.n}（${c.cost} 元）`)}
+  else{log(`${p.n}冇買嘢`);if(p.lm.airport){p.coins+=10;log(`${p.n}嘅機場：收 10 元`)}}
+  render();
+  if(LMS.every(l=>p.lm[l.id])){S.over=true;S.msg=me?'你起齊 6 座地標，你贏咗！🎉':`${p.n}起齊 6 座地標，${p.n}贏咗。`;log(S.msg);render();return false}
+  if(q(p,'tech')&&p.coins>=1){
+    const inv=me?await ask(`科技初創已投資 ${p.tech} 元，要唔要再投資 1 元？`,[{l:'唔投資',v:0,alt:1},{l:'投資 1 元',v:1}])
+                :(p.coins>=4&&Math.random()<.5?1:0);
+    S.ask=null;if(inv){p.coins--;p.tech++;log(`${p.n}投資咗科技初創，總共 ${p.tech} 元`)}
+  }
+  if(!me)await wait(500,g);
+  if(p.lm.park&&S.dice.length===2&&S.dice[0]===S.dice[1]){log(`${p.n}擲到兩粒一樣，主題公園：再玩多一回合`);return true}
+  return false;
+}
+async function loop(g){
+  let a=0;
+  while(!S.over){const again=await turn(a,g);if(S.over)break;if(!again)a=(a+1)%S.P.length}
+}
+
+/* 畫面 */
+function art(c){
+  if(IMG[c.id])return `<img src="${IMG[c.id]}" alt="">`;
+  const col=COL[c.c]||COL.lm,t=c.t||'LM',g='<rect x="0" y="46" width="100" height="10" fill="#9fcb7a"/>';
+  const D={
+    AG:`${g}<path d="M10 46 L30 26 H70 L90 46Z" fill="#e9c46a"/>${[34,46,58].map(y=>`<path d="M${y-14} 46 L${y+4} 28" stroke="${col}" stroke-width="3"/>`).join('')}<circle cx="82" cy="14" r="7" fill="#f2b31b"/>`,
+    HU:`${g}<rect x="28" y="22" width="44" height="26" fill="#c4423a"/><path d="M24 24 L50 8 L76 24Z" fill="#7a2a24"/><path d="M42 48 V32 H58 V48 M42 32 L58 48 M58 32 L42 48" stroke="#fff" stroke-width="2" fill="none"/>`,
+    IN:`${g}${[24,50,76].map((x,i)=>`<path d="M${x-14} ${46-i%2*4} L${x} ${10+i%2*6} L${x+14} ${46-i%2*4}Z" fill="${['#2e8b57','#3f9a5a','#246b45'][i]}"/>`).join('')}`,
+    FI:`<rect x="0" y="40" width="100" height="16" fill="#7fb7dd"/><path d="M18 38 H82 L72 48 H28Z" fill="${col}"/><path d="M50 36 V8 L70 32Z" fill="#fff" stroke="#999"/>`,
+    ST:`${g}<rect x="20" y="20" width="60" height="28" fill="#f3e2c3"/><path d="M16 20 H84 L80 28 H20Z" fill="${col}"/><path d="M28 20 V28 M40 20 V28 M52 20 V28 M64 20 V28" stroke="#fff" stroke-width="4"/><rect x="44" y="32" width="12" height="16" fill="#8a5a3c"/>`,
+    FA:`${g}<path d="M14 48 V26 L30 34 V26 L46 34 V26 L62 34 V18 H76 V48Z" fill="${col}"/><circle cx="70" cy="10" r="5" fill="#ccc"/><circle cx="80" cy="6" r="4" fill="#ddd"/>`,
+    CO:`${g}<rect x="18" y="14" width="34" height="34" fill="${col}"/>${[20,30,40].map(y=>`<rect x="23" y="${y-2}" width="8" height="5" fill="#fff8d6"/><rect x="39" y="${y-2}" width="8" height="5" fill="#fff8d6"/>`).join('')}<rect x="58" y="34" width="28" height="12" rx="2" fill="#e9c46a"/><circle cx="64" cy="47" r="3" fill="#333"/><circle cx="80" cy="47" r="3" fill="#333"/>`,
+    RE:`${g}<rect x="22" y="22" width="56" height="26" fill="#fff3e6"/><path d="M18 22 Q50 6 82 22Z" fill="${col}"/><circle cx="50" cy="36" r="8" fill="#fff" stroke="${col}" stroke-width="2"/><path d="M38 30 V44 M62 30 V44" stroke="#888" stroke-width="2"/>`,
+    OF:`${g}<rect x="36" y="6" width="28" height="42" fill="${col}"/><rect x="18" y="26" width="18" height="22" fill="#a084c9"/><rect x="64" y="20" width="18" height="28" fill="#a084c9"/>${[12,20,28,36].map(y=>`<rect x="42" y="${y}" width="16" height="4" fill="#fff8d6"/>`).join('')}`,
+    harbor:`<rect x="0" y="40" width="100" height="16" fill="#7fb7dd"/><rect x="8" y="30" width="46" height="10" fill="#8a5a3c"/><path d="M60 36 H90 L84 44 H66Z" fill="#c4423a"/><rect x="18" y="12" width="6" height="18" fill="#fff" stroke="#c4423a" stroke-width="2"/>`,
+    station:`${g}<rect x="10" y="30" width="56" height="16" rx="3" fill="${col}"/><rect x="14" y="34" width="10" height="6" fill="#fff8d6"/><rect x="30" y="34" width="10" height="6" fill="#fff8d6"/><rect x="66" y="20" width="24" height="26" fill="#f3e2c3"/><path d="M62 22 L78 10 L94 22Z" fill="#8a5a3c"/>`,
+    mall:`${g}<rect x="12" y="18" width="76" height="30" fill="#f3e2c3"/><rect x="12" y="14" width="76" height="8" fill="${col}"/>${[20,38,56,74].map(x=>`<rect x="${x-2}" y="28" width="10" height="20" fill="#7fb7dd"/>`).join('')}`,
+    park:`${g}<circle cx="50" cy="26" r="20" fill="none" stroke="${col}" stroke-width="3"/>${[0,60,120].map(r=>`<path d="M30 26 H70" stroke="${col}" stroke-width="2" transform="rotate(${r} 50 26)"/>`).join('')}<path d="M40 48 L50 26 L60 48" stroke="#555" stroke-width="3" fill="none"/>`,
+    tower:`${g}<path d="M40 48 L50 6 L60 48Z" fill="none" stroke="${col}" stroke-width="3"/><path d="M44 32 H56 M42 40 H58" stroke="${col}" stroke-width="2"/><circle cx="50" cy="6" r="4" fill="#c4423a"/>`,
+    airport:`${g}<rect x="8" y="30" width="30" height="16" fill="#f3e2c3"/><rect x="18" y="14" width="10" height="16" fill="${col}"/><path d="M46 26 L92 18 L94 22 L70 28 L80 38 L74 38 L60 30 L48 32Z" fill="#fff" stroke="#777"/>`};
+  return `<svg viewBox="0 0 100 56" aria-hidden="true">${D[c.lmId||t]}</svg>`;
+}
+function sceneSVG(p){
+  const items=CARDS.flatMap(c=>Array(q(p,c.id)).fill(c));let x=4,out='';
+  items.forEach((c,i)=>{const h=22+(i*7)%14,col=COL[c.c];
+    out+=`<g transform="translate(${x},${80-22-h})"><rect y="7" width="22" height="${h}" fill="${col}" stroke="rgba(0,0,0,.25)"/><path d="M-2 8 L11 0 L24 8Z" fill="${col}" stroke="rgba(0,0,0,.35)"/><rect x="4" y="13" width="5" height="5" fill="#fff8d6"/><rect x="13" y="13" width="5" height="5" fill="#fff8d6"/></g>`;x+=25});
+  x+=8;
+  LMS.forEach((l,i)=>{const on=p.lm[l.id],h=[30,36,40,44,52,48][i];
+    out+=`<g transform="translate(${x},${80-22-h})"><rect width="32" height="${h}" rx="3" fill="${on?COL.lm:'none'}" stroke="${on?'rgba(0,0,0,.3)':'currentColor'}" stroke-dasharray="${on?'':'4 3'}" opacity="${on?1:.4}"/>${on?'<rect x="7" y="7" width="18" height="6" fill="#f2b31b"/>':''}</g>`;x+=37});
+  return `<svg viewBox="0 0 ${Math.max(x,300)} 80" preserveAspectRatio="xMinYMax meet" aria-label="${p.n}嘅小鎮">${out}</svg>`;
+}
+function townHTML(i){
+  const p=S.P[i];
+  const lms=LMS.map(l=>`<span class="lmc ${p.lm[l.id]?'b':''}">${l.n}</span>`).join('');
+  const tags=CARDS.filter(c=>q(p,c.id)).map(c=>`<span class="tag ${c.c}">${c.n}${q(p,c.id)>1?' ×'+q(p,c.id):''}（${range(c.a)}）</span>`).join('');
+  const tech=q(p,'tech')?`<span class="tag purple">已投資 ${p.tech} 元</span>`:'';
+  return `<div class="town ${S.turn===i&&!S.over?'on':''}"><div class="thead"><span class="pname">${p.n}${S.turn===i&&!S.over?'（行緊）':''}</span><span class="coins"><span class="coin"></span>${p.coins}</span></div><div class="scene">${sceneSVG(p)}</div><div class="lms">${lms}</div><div class="owned">${tags}${tech}</div></div>`;
+}
+function dieHTML(v,sm){return `<div class="die ${sm?'sm':''} ${animate?'roll':''}" aria-label="${v} 點">${[...Array(9)].map((_,k)=>`<i class="${PIPS[v].includes(k)?'p':''}"></i>`).join('')}</div>`}
+function cardBtn(c,attrs,ok,extra){
+  return `<button class="card ${c.lmId?'lm':c.c} ${ok?'can':''}" ${attrs} ${ok?'':'disabled'}><div class="ctop"><span class="num">${c.lmId?'地標':range(c.a)}</span><span class="left">${extra||''}</span></div><div class="art">${art(c)}</div><div class="cn">${c.n}</div><div class="cd">${c.d}</div><div class="cost"><span class="coin"></span>${c.cost}</div></button>`;
+}
+function render(){
+  if(!S.started){
+    $('opps').innerHTML='';$('me').innerHTML='';$('dice').innerHTML='';$('sum').textContent='';
+    $('msg').textContent='揀幾多個電腦對手？';
+    $('acts').innerHTML=[1,2,3].map(n=>`<button data-new="${n+1}">${n} 個電腦</button>`).join('');
+    $('shop').innerHTML='';$('log').innerHTML='';return;
+  }
+  $('opps').innerHTML=others(0).map(townHTML).join('');$('me').innerHTML=townHTML(0);
+  $('dice').innerHTML=S.dice.length?S.dice.map(v=>dieHTML(v)).join(''):'<span class="sum">未擲骰</span>';animate=false;
+  $('sum').textContent=S.dice.length>1||S.plus?`合共 ${dsum()+S.plus}${S.plus?'（碼頭 +2）':''}`:'';
+  $('msg').textContent=S.msg;
+  let a='';
+  if(S.ask)a=S.ask.opts.map((o,k)=>`<button class="${o.alt?'alt':''}" data-ask="${k}">${o.l}</button>`).join('');
+  else if(S.buying)a=`<button class="alt" data-skip="1">${S.P[0].lm.airport?'唔買，收 10 元':'唔買，完結回合'}</button>`;
+  else if(S.over)a=`<button data-restart="1">再玩一局</button>`;
+  $('acts').innerHTML=a;
+  const me=S.P[0],buy=!!S.buying;
+  const lmH=LMS.filter(l=>!me.lm[l.id]).map(l=>cardBtn({...l,lmId:l.id},`data-lm="${l.id}"`,buy&&me.coins>=l.cost)).join('');
+  let h=`<h3>你未起嘅地標</h3><div class="shop">${lmH||'<div class="empty">全部起好</div>'}</div>`;
+  S.stores.forEach((st,si)=>{
+    h+=`<h3>${st.nm}（剩 ${st.deck.length} 張未翻）</h3><div class="shop">`+st.s.map((sl,j)=>{
+      if(!sl)return '<div class="empty">空位</div>';
+      const c=CARD[sl.id],ok=buy&&me.coins>=c.cost&&!(c.c==='purple'&&q(me,c.id));
+      return cardBtn(c,`data-si="${si}" data-j="${j}"`,ok,`×${sl.k}`);
+    }).join('')+'</div>';
+  });
+  $('shop').innerHTML=h;
+  $('log').innerHTML=S.log.map(t=>`<div>${t}</div>`).join('');
+}
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
+  if(d.new)newGame(+d.new);
+  else if(d.restart){S={started:false,P:[],log:[],dice:[],gen:S.gen+1};render()}
+  else if(d.ask!==undefined&&S.ask){const {opts,res}=S.ask;S.ask=null;res(opts[+d.ask].v)}
+  else if(S.buying){
+    const res=S.buying;
+    if(d.skip){S.buying=null;res(null)}
+    else if(d.lm){S.buying=null;res({lm:d.lm})}
+    else if(d.si!==undefined){S.buying=null;res({card:S.stores[+d.si].s[+d.j].id,si:+d.si,j:+d.j})}
+  }
+});
+render();
+}
+</script>
+</body>
+</html>
